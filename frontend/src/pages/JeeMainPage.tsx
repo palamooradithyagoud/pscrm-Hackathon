@@ -19,6 +19,10 @@ import {
   reviewDoubt,
 } from '../api/practiceApi';
 import { HomeIcon } from '../components/ui/Icons';
+import {
+  ChapterPracticeLaunchFilter,
+  JeeChapterDetailView,
+} from '../components/ui/JeeChapterDetailView';
 import { JeeMainAnalysisView } from '../components/ui/JeeMainAnalysisView';
 import {
   HubSubjectTarget,
@@ -73,7 +77,9 @@ function formatApiError(err: unknown): string {
 export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = 'practice' }) => {
   const [activeTab, setActiveTab] = useState<'practice' | 'doubts'>(initialTab);
   const [hubTab, setHubTab] = useState<HubTab>('home');
-  const [subjectViewMode, setSubjectViewMode] = useState<'chapters' | 'questions'>('chapters');
+  const [subjectViewMode, setSubjectViewMode] = useState<
+    'chapters' | 'chapter-detail' | 'questions'
+  >('chapters');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [examDate, setExamDate] = useState<string>(loadSavedExamDate);
 
@@ -285,9 +291,25 @@ export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = '
     setPSubject(subject);
     setPChapter(chapter);
     setPTopic('');
+    setPYear('');
+    setPType('');
+    setPDifficulty('');
     setPAttemptStatus('all');
+    setPOrder(chapter ? 'year_desc' : 'default');
     setPOffset(0);
-    setSubjectViewMode(chapter ? 'questions' : 'chapters');
+    setSubjectViewMode(chapter ? 'chapter-detail' : 'chapters');
+    setFiltersOpen(false);
+  };
+
+  const handleLaunchChapterPractice = (filter: ChapterPracticeLaunchFilter) => {
+    setPTopic(filter.topic ?? '');
+    setPYear(filter.year ?? '');
+    setPType(filter.questionType ?? '');
+    setPDifficulty('');
+    setPAttemptStatus(filter.attemptStatus ?? 'all');
+    setPOrder(filter.order ?? 'year_desc');
+    setPOffset(0);
+    setSubjectViewMode('questions');
     setFiltersOpen(false);
   };
 
@@ -296,7 +318,11 @@ export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = '
     setPSubject('');
     setPChapter('');
     setPTopic('');
+    setPYear('');
+    setPType('');
+    setPDifficulty('');
     setPAttemptStatus(attemptStatus);
+    setPOrder('default');
     setPOffset(0);
     setSubjectViewMode('questions');
     setFiltersOpen(false);
@@ -308,6 +334,11 @@ export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = '
     }
     return pFilters?.subjects.find((s) => s.subject === hubTab);
   }, [pFilters, hubTab]);
+
+  const activeChapterNode = useMemo(
+    () => activeSubjectData?.chapters.find((c) => c.chapter === pChapter),
+    [activeSubjectData, pChapter],
+  );
 
   const activeChapterDisplay = useMemo(() => {
     if (hubTab === 'all-pyqs') return 'All JEE Main PYQs';
@@ -444,7 +475,9 @@ export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = '
             </div>
           </div>
         </header>
-      ) : (
+      ) : activeTab === 'practice' &&
+        (hubTab === 'Physics' || hubTab === 'Chemistry' || hubTab === 'Mathematics') &&
+        subjectViewMode === 'chapter-detail' ? null : (
         <header className="jm-hub-header">
           <div className="jm-hub-header-inner">
             <div className="jm-hub-top-row">
@@ -611,6 +644,22 @@ export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = '
             errorMessage={pError}
           />
         </main>
+      ) : activeTab === 'practice' &&
+        (hubTab === 'Physics' || hubTab === 'Chemistry' || hubTab === 'Mathematics') &&
+        subjectViewMode === 'chapter-detail' ? (
+        <JeeChapterDetailView
+          subject={hubTab}
+          chapter={pChapter}
+          chapterNode={activeChapterNode}
+          attempts={attempts}
+          onBackToChapters={() => {
+            setSubjectViewMode('chapters');
+            setPChapter('');
+            setPTopic('');
+            setFiltersOpen(false);
+          }}
+          onStartPractice={handleLaunchChapterPractice}
+        />
       ) : activeTab === 'practice' ? (
         <main className={`jm-main jm-main--hub-feed ${filtersOpen ? 'jm-main--hub-feed-wide' : ''}`}>
           <div className="jm-chapter-bar">
@@ -620,6 +669,10 @@ export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = '
               onClick={() => {
                 if (hubTab === 'all-pyqs') {
                   setHubTab('home');
+                } else if (pChapter) {
+                  setSubjectViewMode('chapter-detail');
+                  setPTopic('');
+                  setFiltersOpen(false);
                 } else {
                   setSubjectViewMode('chapters');
                   setPChapter('');
@@ -628,7 +681,11 @@ export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = '
                 }
               }}
             >
-              {hubTab === 'all-pyqs' ? '← Overview' : '← Chapters'}
+              {hubTab === 'all-pyqs'
+                ? '← Overview'
+                : pChapter
+                  ? '← Chapter'
+                  : '← Chapters'}
             </button>
 
             <span className="jm-chapter-bar-title" title={activeChapterDisplay}>

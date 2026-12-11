@@ -27,6 +27,28 @@ class SubjectNode(BaseModel):
     chapters: list[ChapterNode]
 
 
+class ChapterYearTrend(BaseModel):
+    year: int
+    shifts: int
+    total: int
+    mcq: int
+    numerical: int
+    avg_per_shift: float
+
+
+class ChapterSummaryResponse(BaseModel):
+    exam_code: str
+    subject: str
+    chapter: str
+    total_questions: int
+    year_counts: dict[int, int] = Field(default_factory=dict)
+    year_avg_per_shift: dict[int, float] = Field(default_factory=dict)
+    mcq_count: int
+    numerical_count: int
+    topics: list[TopicOption]
+    trends: list[ChapterYearTrend]
+
+
 class PracticeFiltersResponse(BaseModel):
     exam_code: str
     total_questions: int
