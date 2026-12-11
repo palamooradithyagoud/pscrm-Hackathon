@@ -45,6 +45,19 @@ function loadLocalAttempts(): AttemptMap {
   }
 }
 
+function formatApiError(err: unknown): string {
+  const raw = err instanceof Error ? err.message : 'Unable to reach FastAPI backend.';
+  try {
+    const parsed = JSON.parse(raw) as { detail?: unknown };
+    if (typeof parsed.detail === 'string' && parsed.detail.trim()) {
+      return parsed.detail;
+    }
+  } catch {
+    // plain text error
+  }
+  return raw;
+}
+
 export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = 'practice' }) => {
   const [activeTab, setActiveTab] = useState<'practice' | 'doubts'>(initialTab);
 
@@ -70,6 +83,7 @@ export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = '
   const [pOrderApplied, setPOrderApplied] = useState('random');
   const [pItems, setPItems] = useState<QuestionItem[]>([]);
   const [pLoading, setPLoading] = useState(false);
+  const [pError, setPError] = useState<string | null>(null);
 
   const [attempts, setAttempts] = useState<AttemptMap>(loadLocalAttempts);
   const [selectedMcq, setSelectedMcq] = useState<Record<string, string>>({});
@@ -99,6 +113,7 @@ export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = '
   const [dTotal, setDTotal] = useState(0);
   const [dItems, setDItems] = useState<DoubtItem[]>([]);
   const [dLoading, setDLoading] = useState(false);
+  const [dError, setDError] = useState<string | null>(null);
 
   const [dSelectedMcq, setDSelectedMcq] = useState<Record<string, string>>({});
   const [dNumInputs, setDNumInputs] = useState<Record<string, string>>({});
@@ -114,7 +129,14 @@ export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = '
   }, []);
 
   useEffect(() => {
-    getPracticeFilters().then(setPFilters).catch(() => undefined);
+    getPracticeFilters()
+      .then((res) => {
+        setPFilters(res);
+        setPError(null);
+      })
+      .catch((err) => {
+        setPError(formatApiError(err));
+      });
     refreshDoubtIds();
   }, [refreshDoubtIds]);
 
@@ -190,6 +212,11 @@ export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = '
         setPItems(data.items);
         setPTotal(data.total);
         setPOrderApplied(data.order_applied);
+        setPError(null);
+      } catch (err) {
+        setPItems([]);
+        setPTotal(0);
+        setPError(formatApiError(err));
       } finally {
         setPLoading(false);
       }
@@ -224,9 +251,14 @@ export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = '
 
   // Doubt Queue fetching
   const loadDoubtMetadata = useCallback(async () => {
-    const res = await getDoubtFilters();
-    setDFilters(res);
-    setDCounts(res.counts);
+    try {
+      const res = await getDoubtFilters();
+      setDFilters(res);
+      setDCounts(res.counts);
+      setDError(null);
+    } catch (err) {
+      setDError(formatApiError(err));
+    }
   }, []);
 
   const fetchDoubtsList = useCallback(
@@ -252,6 +284,11 @@ export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = '
         setDItems(data.items);
         setDTotal(data.total);
         setDCounts(data.counts);
+        setDError(null);
+      } catch (err) {
+        setDItems([]);
+        setDTotal(0);
+        setDError(formatApiError(err));
       } finally {
         setDLoading(false);
       }
@@ -316,7 +353,11 @@ export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = '
             <div className="jm-title-wrap">
               <h1>JEE MAIN Practice</h1>
               <p>
-                {pFilters ? `${pFilters.total_questions.toLocaleString()} Verified PYQs (2024 – 2026)` : 'Loading PYQs...'}
+                {pFilters
+                  ? `${pFilters.total_questions.toLocaleString()} Verified PYQs (2024 – 2026)`
+                  : pError
+                    ? 'Database connection required'
+                    : 'Loading PYQs...'}
               </p>
             </div>
           </div>
@@ -569,6 +610,10 @@ export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = '
 
               {pLoading ? (
                 <div className="jm-card">Loading questions...</div>
+              ) : pError ? (
+                <div className="jm-card">
+                  <strong>Unable to fetch questions from backend:</strong> {pError}
+                </div>
               ) : pItems.length === 0 ? (
                 <div className="jm-card">No questions match this filter combination.</div>
               ) : (
@@ -982,6 +1027,10 @@ export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = '
 
               {dLoading ? (
                 <div className="jm-card">Loading Doubt Queue...</div>
+              ) : dError ? (
+                <div className="jm-card">
+                  <strong>Unable to load Doubt Queue:</strong> {dError}
+                </div>
               ) : dItems.length === 0 ? (
                 <div className="jm-card">
                   No doubts in this view. Add questions from the Practice PYQs tab using "+ Add to Doubt Queue".
