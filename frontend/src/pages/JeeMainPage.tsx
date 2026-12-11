@@ -23,6 +23,7 @@ import {
   ChapterPracticeLaunchFilter,
   JeeChapterDetailView,
 } from '../components/ui/JeeChapterDetailView';
+import { JeeChapterQuestionsView } from '../components/ui/JeeChapterQuestionsView';
 import { JeeMainAnalysisView } from '../components/ui/JeeMainAnalysisView';
 import {
   HubSubjectTarget,
@@ -31,8 +32,14 @@ import {
 } from '../components/ui/JeeMainHubOverview';
 import { JeeSubjectChaptersView } from '../components/ui/JeeSubjectChaptersView';
 import { MathText } from '../components/ui/MathText';
+import { PyqSolverCard } from '../components/ui/PyqSolverCard';
 import { formatChapterTitle } from '../utils/chapterDisplay';
 import { loadSavedExamDate, saveExamDate } from '../utils/examCountdown';
+import {
+  playCorrectSound,
+  playWrongSound,
+  primeAudioFeedback,
+} from '../utils/soundFeedback';
 import '../styles/jeeMainPractice.css';
 
 interface JeeMainPageProps {
@@ -42,7 +49,7 @@ interface JeeMainPageProps {
 
 type HubTab = 'home' | HubSubjectTarget | 'analysis' | 'all-pyqs';
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 20;
 const ATTEMPT_STORAGE_KEY = 'pscmr_practice_attempts_v1';
 const FAILURE_TAGS: FailureTag[] = [
   'Concept Gap',
@@ -80,6 +87,7 @@ export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = '
   const [subjectViewMode, setSubjectViewMode] = useState<
     'chapters' | 'chapter-detail' | 'questions'
   >('chapters');
+  const [questionsSubTab, setQuestionsSubTab] = useState<'all' | 'topics'>('all');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [examDate, setExamDate] = useState<string>(loadSavedExamDate);
 
@@ -267,10 +275,57 @@ export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = '
     }
   }, [activeTab, hubTab, subjectViewMode, pOffset, fetchPractice]);
 
+  const handleSelectMcq = (qId: string, key: string) => {
+    setSelectedMcq((prev) => ({ ...prev, [qId]: key }));
+    setCheckResults((prev) => {
+      if (!prev[qId] || prev[qId].is_correct) return prev;
+      const next = { ...prev };
+      delete next[qId];
+      return next;
+    });
+  };
+
+  const handleChangeNumInput = (qId: string, val: string) => {
+    setNumInputs((prev) => ({ ...prev, [qId]: val }));
+    setCheckResults((prev) => {
+      if (!prev[qId] || prev[qId].is_correct) return prev;
+      const next = { ...prev };
+      delete next[qId];
+      return next;
+    });
+  };
+
+  const handleRetryQuestion = (qId: string) => {
+    setCheckResults((prev) => {
+      if (!prev[qId]) return prev;
+      const next = { ...prev };
+      delete next[qId];
+      return next;
+    });
+    setSelectedMcq((prev) => {
+      if (!(qId in prev)) return prev;
+      const next = { ...prev };
+      delete next[qId];
+      return next;
+    });
+    setNumInputs((prev) => {
+      if (!(qId in prev)) return prev;
+      const next = { ...prev };
+      delete next[qId];
+      return next;
+    });
+  };
+
   const handlePracticeSubmit = async (q: QuestionItem) => {
     const answer = q.question_type === 'MCQ' ? selectedMcq[q.id] : (numInputs[q.id] || '').trim();
     if (!answer) return;
+    primeAudioFeedback();
     const res = await checkPracticeAnswer(q.id, answer);
+    if (res.is_correct) {
+      playCorrectSound();
+    } else {
+      playWrongSound();
+    }
     setCheckResults((prev) => ({ ...prev, [q.id]: res }));
     const nextAttempts: AttemptMap = {
       ...attempts,
@@ -297,11 +352,13 @@ export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = '
     setPAttemptStatus('all');
     setPOrder(chapter ? 'year_desc' : 'default');
     setPOffset(0);
+    setQuestionsSubTab('all');
     setSubjectViewMode(chapter ? 'chapter-detail' : 'chapters');
     setFiltersOpen(false);
   };
 
   const handleLaunchChapterPractice = (filter: ChapterPracticeLaunchFilter) => {
+    setQuestionsSubTab(filter.questionsTab ?? 'all');
     setPTopic(filter.topic ?? '');
     setPYear(filter.year ?? '');
     setPType(filter.questionType ?? '');
@@ -477,7 +534,7 @@ export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = '
         </header>
       ) : activeTab === 'practice' &&
         (hubTab === 'Physics' || hubTab === 'Chemistry' || hubTab === 'Mathematics') &&
-        subjectViewMode === 'chapter-detail' ? null : (
+        (subjectViewMode === 'chapter-detail' || subjectViewMode === 'questions') ? null : (
         <header className="jm-hub-header">
           <div className="jm-hub-header-inner">
             <div className="jm-hub-top-row">
@@ -659,6 +716,75 @@ export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = '
             setFiltersOpen(false);
           }}
           onStartPractice={handleLaunchChapterPractice}
+        />
+      ) : activeTab === 'practice' &&
+        (hubTab === 'Physics' || hubTab === 'Chemistry' || hubTab === 'Mathematics') &&
+        subjectViewMode === 'questions' ? (
+        <JeeChapterQuestionsView
+          subject={hubTab}
+          chapter={pChapter}
+          chapterNode={activeChapterNode}
+          activeSubTab={questionsSubTab}
+          onSubTabChange={setQuestionsSubTab}
+          onBackToDetail={() => {
+            setSubjectViewMode('chapter-detail');
+            setPTopic('');
+            setPYear('');
+            setPType('');
+            setPDifficulty('');
+            setPAttemptStatus('all');
+            setFiltersOpen(false);
+          }}
+          items={pItems}
+          total={pTotal}
+          loading={pLoading}
+          errorMessage={pError}
+          offset={pOffset}
+          pageSize={PAGE_SIZE}
+          onPageChange={setPOffset}
+          selectedTopic={pTopic}
+          selectedYear={pYear}
+          selectedType={pType}
+          selectedDifficulty={pDifficulty}
+          attemptStatus={pAttemptStatus}
+          sortOrder={pOrder}
+          availableYears={pFilters?.years ?? [2026, 2025, 2024]}
+          onTopicChange={(t) => {
+            setPTopic(t);
+            setPOffset(0);
+          }}
+          onYearChange={(y) => {
+            setPYear(y);
+            setPOffset(0);
+          }}
+          onTypeChange={(qt) => {
+            setPType(qt);
+            setPOffset(0);
+          }}
+          onDifficultyChange={(d) => {
+            setPDifficulty(d);
+            setPOffset(0);
+          }}
+          onAttemptStatusChange={(st) => {
+            setPAttemptStatus(st);
+            setPOffset(0);
+          }}
+          onSortOrderChange={(ord) => {
+            setPOrder(ord);
+            setPOffset(0);
+          }}
+          attempts={attempts}
+          doubtIds={doubtIds}
+          selectedMcq={selectedMcq}
+          numInputs={numInputs}
+          checkResults={checkResults}
+          selectedTags={selectedTags}
+          onSelectMcq={handleSelectMcq}
+          onChangeNumInput={handleChangeNumInput}
+          onSelectTag={(qId, tag) => setSelectedTags((prev) => ({ ...prev, [qId]: tag }))}
+          onSubmitAnswer={handlePracticeSubmit}
+          onRetryQuestion={handleRetryQuestion}
+          onAddDoubt={handleAddDoubt}
         />
       ) : activeTab === 'practice' ? (
         <main className={`jm-main jm-main--hub-feed ${filtersOpen ? 'jm-main--hub-feed-wide' : ''}`}>
@@ -933,143 +1059,24 @@ export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = '
               ) : pItems.length === 0 ? (
                 <div className="jm-card">No questions match this filter combination.</div>
               ) : (
-                pItems.map((q, idx) => {
-                  const att = attempts[q.id];
-                  const res = checkResults[q.id];
-                  const inDoubt = doubtIds.has(q.id);
-                  const opts =
-                    q.question_type === 'MCQ'
-                      ? q.options_json && Object.keys(q.options_json).length > 0
-                        ? Object.entries(q.options_json)
-                        : [
-                          ['A', 'Option A (see image)'],
-                          ['B', 'Option B (see image)'],
-                          ['C', 'Option C (see image)'],
-                          ['D', 'Option D (see image)'],
-                        ]
-                      : [];
-
-                  return (
-                    <article key={q.id} className="jm-card">
-                      <div className="jm-card-meta">
-                        <div className="jm-badges">
-                          <span className="jm-badge">#{pOffset + idx + 1}</span>
-                          {att ? (
-                            <span
-                              className={`jm-badge ${att.is_correct ? 'jm-badge--correct' : 'jm-badge--wrong'}`}
-                            >
-                              {att.is_correct ? 'Attempted • Correct' : 'Attempted • Incorrect'}
-                            </span>
-                          ) : (
-                            <span className="jm-badge">Unattempted</span>
-                          )}
-                          <span className="jm-badge jm-badge--subject">{q.subject}</span>
-                          <span className="jm-badge">
-                            {formatChapterTitle(q.chapter)} › {q.topic}
-                          </span>
-                        </div>
-                        <div className="jm-badges">
-                          <span className="jm-badge jm-badge--warn">{q.difficulty}</span>
-                          <span className="jm-badge jm-badge--type">{q.question_type}</span>
-                          {q.year && <span className="jm-badge">{q.year}</span>}
-                        </div>
-                      </div>
-
-                      <MathText text={q.content_latex} className="jm-question-body" />
-
-                      {q.image_url && (
-                        <img src={q.image_url} alt="Question diagram" className="jm-question-img" />
-                      )}
-
-                      {q.question_type === 'MCQ' ? (
-                        <div className="jm-options-grid">
-                          {opts.map(([key, val]) => (
-                            <button
-                              key={key}
-                              type="button"
-                              className={`jm-opt-btn ${selectedMcq[q.id] === key ? 'jm-opt-btn--selected' : ''
-                                }`}
-                              onClick={() =>
-                                setSelectedMcq((prev) => ({ ...prev, [q.id]: key }))
-                              }
-                            >
-                              <span className="jm-opt-key">{key}.</span>
-                              <MathText text={val} />
-                            </button>
-                          ))}
-                        </div>
-                      ) : (
-                        <div className="jm-num-row">
-                          <input
-                            type="text"
-                            className="jm-num-input"
-                            placeholder="Enter numerical answer"
-                            value={numInputs[q.id] || ''}
-                            onChange={(e) =>
-                              setNumInputs((prev) => ({ ...prev, [q.id]: e.target.value }))
-                            }
-                          />
-                        </div>
-                      )}
-
-                      <div className="jm-actions-row">
-                        <button
-                          type="button"
-                          className="jm-submit-btn"
-                          disabled={
-                            q.question_type === 'MCQ'
-                              ? !selectedMcq[q.id]
-                              : !(numInputs[q.id] || '').trim()
-                          }
-                          onClick={() => handlePracticeSubmit(q)}
-                        >
-                          Submit Answer
-                        </button>
-
-                        <div className="jm-doubt-controls">
-                          <select
-                            className="jm-tag-select"
-                            value={selectedTags[q.id] || 'Concept Gap'}
-                            onChange={(e) =>
-                              setSelectedTags((prev) => ({
-                                ...prev,
-                                [q.id]: e.target.value as FailureTag,
-                              }))
-                            }
-                          >
-                            {FAILURE_TAGS.map((tag) => (
-                              <option key={tag} value={tag}>
-                                {tag}
-                              </option>
-                            ))}
-                          </select>
-                          <button
-                            type="button"
-                            className={`jm-doubt-btn ${inDoubt ? 'jm-doubt-btn--added' : ''}`}
-                            onClick={() => handleAddDoubt(q.id)}
-                          >
-                            {inDoubt ? 'In Doubt Queue ✓' : '+ Add to Doubt Queue'}
-                          </button>
-                        </div>
-                      </div>
-
-                      {res && (
-                        <div
-                          className={`jm-result-box ${res.is_correct ? 'jm-result-box--correct' : 'jm-result-box--wrong'
-                            }`}
-                        >
-                          <strong>
-                            {res.is_correct ? 'Correct!' : 'Incorrect'} — Answer: {res.correct_answer} (
-                            {res.marks_awarded > 0 ? `+${res.marks_awarded}` : res.marks_awarded} marks)
-                          </strong>
-                          {res.solution_latex && (
-                            <MathText text={res.solution_latex} className="jm-solution" />
-                          )}
-                        </div>
-                      )}
-                    </article>
-                  );
-                })
+                pItems.map((q, idx) => (
+                  <PyqSolverCard
+                    key={q.id}
+                    question={q}
+                    displayIndex={pOffset + idx + 1}
+                    attempt={attempts[q.id]}
+                    checkResult={checkResults[q.id]}
+                    inDoubt={doubtIds.has(q.id)}
+                    selectedMcqValue={selectedMcq[q.id]}
+                    numInputValue={numInputs[q.id] || ''}
+                    selectedTag={selectedTags[q.id] || 'Concept Gap'}
+                    onSelectMcq={handleSelectMcq}
+                    onChangeNumInput={handleChangeNumInput}
+                    onSelectTag={(qId, tag) => setSelectedTags((prev) => ({ ...prev, [qId]: tag }))}
+                    onSubmit={handlePracticeSubmit}
+                    onAddDoubt={handleAddDoubt}
+                  />
+                ))
               )}
             </section>
           </div>

@@ -6,8 +6,10 @@ import {
 } from '../../api/practiceApi';
 import { formatChapterTitle } from '../../utils/chapterDisplay';
 import { HubSubjectTarget, PracticeAttemptRecord } from './JeeMainHubOverview';
+import { YearScopeDropdown } from './YearScopeDropdown';
 
 export interface ChapterPracticeLaunchFilter {
+  questionsTab?: 'all' | 'topics';
   topic?: string;
   year?: string;
   questionType?: string;
@@ -35,10 +37,8 @@ export const JeeChapterDetailView: React.FC<JeeChapterDetailViewProps> = ({
   const [summary, setSummary] = useState<ChapterSummaryResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [yearScope, setYearScope] = useState<'all' | '2026' | '2025' | '2024'>('all');
-  const [topicsExpanded, setTopicsExpanded] = useState(false);
   const [allExpanded, setAllExpanded] = useState(false);
   const [trendMode, setTrendMode] = useState<'counts' | 'shift_avg'>('counts');
-  const topicsRef = useRef<HTMLDivElement | null>(null);
   const expandTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -52,7 +52,6 @@ export const JeeChapterDetailView: React.FC<JeeChapterDetailViewProps> = ({
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    setTopicsExpanded(false);
     setAllExpanded(false);
     getChapterSummary(subject, chapter)
       .then((res) => {
@@ -167,20 +166,8 @@ export const JeeChapterDetailView: React.FC<JeeChapterDetailViewProps> = ({
     if (allExpanded) return;
     setAllExpanded(true);
     expandTimerRef.current = window.setTimeout(() => {
-      onStartPractice({ order: 'year_desc' });
+      onStartPractice({ questionsTab: 'all', order: 'year_desc' });
     }, 340);
-  };
-
-  const handleOpenTopics = () => {
-    setTopicsExpanded((prev) => {
-      const next = !prev;
-      if (next) {
-        setTimeout(() => {
-          topicsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        }, 40);
-      }
-      return next;
-    });
   };
 
   return (
@@ -233,17 +220,17 @@ export const JeeChapterDetailView: React.FC<JeeChapterDetailViewProps> = ({
           <section className="jm-hub-card" aria-label="Chapter Progress">
             <div className="jm-hub-card-head">
               <h2 className="jm-hub-card-title">Your Progress</h2>
-              <select
-                className="jm-hub-filter-select"
+              <YearScopeDropdown
                 value={yearScope}
-                onChange={(e) => setYearScope(e.target.value as 'all' | '2026' | '2025' | '2024')}
-                aria-label="Filter progress by year"
-              >
-                <option value="all">All PYQ</option>
-                <option value="2026">2026 PYQ</option>
-                <option value="2025">2025 PYQ</option>
-                <option value="2024">2024 PYQ</option>
-              </select>
+                options={[
+                  { value: 'all', label: 'All PYQ' },
+                  { value: '2026', label: '2026 PYQ' },
+                  { value: '2025', label: '2025 PYQ' },
+                  { value: '2024', label: '2024 PYQ' },
+                ]}
+                onChange={(val) => setYearScope(val as 'all' | '2026' | '2025' | '2024')}
+                ariaLabel="Filter progress by year"
+              />
             </div>
 
             <div className="jm-cd-kpis">
@@ -321,8 +308,8 @@ export const JeeChapterDetailView: React.FC<JeeChapterDetailViewProps> = ({
           <div className="jm-cd-two-col">
             <button
               type="button"
-              className={`jm-hub-card jm-cd-split-card ${topicsExpanded ? 'jm-cd-split-card--open' : ''}`}
-              onClick={handleOpenTopics}
+              className="jm-hub-card jm-cd-split-card"
+              onClick={() => onStartPractice({ questionsTab: 'topics', order: 'year_desc' })}
             >
               <span className="jm-cd-split-icon jm-cd-split-icon--green" aria-hidden="true">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
@@ -336,7 +323,7 @@ export const JeeChapterDetailView: React.FC<JeeChapterDetailViewProps> = ({
             <button
               type="button"
               className="jm-hub-card jm-cd-split-card jm-cd-split-card--recommended"
-              onClick={() => onStartPractice({ order: 'year_desc' })}
+              onClick={() => onStartPractice({ questionsTab: 'all', order: 'year_desc' })}
             >
               <div className="jm-cd-rec-top">
                 <span className="jm-cd-split-icon jm-cd-split-icon--amber" aria-hidden="true">
@@ -356,29 +343,6 @@ export const JeeChapterDetailView: React.FC<JeeChapterDetailViewProps> = ({
               <span className="jm-cd-card-sub">{y2026Count + y2025Count} Qs</span>
             </button>
           </div>
-
-          {/* Inline Expandable Topic-Wise Selector */}
-          {topicsExpanded && (
-            <div ref={topicsRef} className="jm-hub-card jm-cd-topics-drawer">
-              <div className="jm-hub-card-head">
-                <h3 className="jm-hub-card-title">Select Topic</h3>
-                <span className="jm-hub-section-sub">{topics.length} topics</span>
-              </div>
-              <div className="jm-cd-topic-list">
-                {topics.map((t) => (
-                  <button
-                    key={t.topic}
-                    type="button"
-                    className="jm-hub-chapter-row"
-                    onClick={() => onStartPractice({ topic: t.topic, order: 'year_desc' })}
-                  >
-                    <span className="jm-hub-chapter-name">{t.topic}</span>
-                    <span className="jm-hub-chapter-cta">{t.count} Qs →</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
 
           {/* Special Question Buckets */}
           <section className="jm-hub-section-block" aria-label="Special Question Buckets">

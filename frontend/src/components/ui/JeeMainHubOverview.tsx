@@ -3,6 +3,7 @@ import { PracticeFiltersResponse } from '../../api/practiceApi';
 import { formatChapterTitle } from '../../utils/chapterDisplay';
 import { computeDaysLeft, formatExamDate } from '../../utils/examCountdown';
 import { EditSquareIcon } from './Icons';
+import { YearScopeDropdown } from './YearScopeDropdown';
 
 export interface PracticeAttemptRecord {
   is_correct: boolean;
@@ -156,19 +157,18 @@ export const JeeMainHubOverview: React.FC<JeeMainHubOverviewProps> = ({
       <section className="jm-hub-card" aria-label="Your Progress">
         <div className="jm-hub-card-head">
           <h2 className="jm-hub-card-title">Your Progress</h2>
-          <select
-            className="jm-hub-filter-select"
+          <YearScopeDropdown
             value={selectedYearFilter}
-            onChange={(e) => setSelectedYearFilter(e.target.value)}
-            aria-label="Filter progress by year"
-          >
-            <option value="all">All PYQ</option>
-            {(filters?.years ?? []).map((yr) => (
-              <option key={yr} value={String(yr)}>
-                {yr} PYQ
-              </option>
-            ))}
-          </select>
+            options={[
+              { value: 'all', label: 'All PYQ' },
+              ...((filters?.years?.length ? filters.years : [2026, 2025, 2024]).map((yr) => ({
+                value: String(yr),
+                label: `${yr} PYQ`,
+              }))),
+            ]}
+            onChange={setSelectedYearFilter}
+            ariaLabel="Filter progress by year"
+          />
         </div>
 
         <div className="jm-progress-body">
