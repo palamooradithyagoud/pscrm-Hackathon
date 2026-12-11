@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     mux_env_key: str = ""
     mux_token_id: str = ""
     mux_token_secret: str = ""
-    mux_default_playback_id: str = "DS00Spx1CV902MCtPj5WknGlR102V5HFkDe"
+    mux_default_playback_id: str = ""
     frontend_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
 
     model_config = SettingsConfigDict(

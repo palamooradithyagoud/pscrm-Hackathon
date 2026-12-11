@@ -33,18 +33,18 @@ const AnimatedWeightageChartIcon: React.FC<{ mode: WeightageTrendMode }> = ({ mo
     >
       <defs>
         <linearGradient id="gs-lilac-bar-up" x1="0" y1="10" x2="0" y2="50" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#a78bfa" />
-          <stop offset="50%" stopColor="#7c5cf6" />
-          <stop offset="100%" stopColor="#4f33d4" />
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.98" />
+          <stop offset="55%" stopColor="#f3efff" stopOpacity="0.86" />
+          <stop offset="100%" stopColor="#dcd3ff" stopOpacity="0.72" />
         </linearGradient>
         <linearGradient id="gs-lilac-bar-down" x1="0" y1="10" x2="0" y2="50" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#c4b5fd" />
-          <stop offset="52%" stopColor="#8f6ff7" />
-          <stop offset="100%" stopColor="#5d3de0" />
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.95" />
+          <stop offset="55%" stopColor="#efeaff" stopOpacity="0.82" />
+          <stop offset="100%" stopColor="#d4c9ff" stopOpacity="0.68" />
         </linearGradient>
         <linearGradient id="gs-lilac-arrow" x1="10" y1="6" x2="48" y2="28" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#6d4aff" />
-          <stop offset="100%" stopColor="#3c21b5" />
+          <stop offset="0%" stopColor="#ffffff" />
+          <stop offset="100%" stopColor="#f4f0ff" />
         </linearGradient>
       </defs>
 

@@ -703,7 +703,7 @@
   border-radius: 999px;
 }
 
-/* Full-Width Lilac Card Block (JEE Lesson Trends) */
+/* Full-Width Purple Card Block (JEE Lesson Trends) */
 .gs-lilac-card {
   width: 100%;
   border-radius: 22px;
@@ -712,14 +712,14 @@
   flex-direction: column;
   gap: 14px;
   overflow: hidden;
-  background: linear-gradient(160deg,
-      #ece8fe 0%,
-      #dcd5fb 54%,
-      #cfc8f9 100%);
-  border: 1px solid rgba(139, 126, 224, 0.28);
+  background: linear-gradient(155deg,
+      #8566f6 0%,
+      #6a48eb 54%,
+      #5232d4 100%);
+  border: 1px solid rgba(255, 255, 255, 0.24);
   box-shadow:
-    0 10px 26px rgba(130, 118, 210, 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 0.75);
+    0 12px 28px rgba(82, 50, 212, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.32);
 }
 
 .gs-trends-header {
@@ -741,7 +741,7 @@
   font-size: 13.5px;
   font-weight: 500;
   letter-spacing: -0.02em;
-  color: #2f2354;
+  color: rgba(255, 255, 255, 0.88);
 }
 
 .gs-trends-subject-btn {
@@ -754,14 +754,14 @@
   font-weight: 600;
   line-height: 1.15;
   letter-spacing: -0.02em;
-  color: #1f163b;
+  color: #ffffff;
   padding: 0;
   text-align: left;
   -webkit-tap-highlight-color: transparent;
 }
 
 .gs-trends-subject-name {
-  color: #5b3df5;
+  color: #ffffff;
 }
 
 .gs-trends-chart-wrap {
@@ -771,7 +771,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  filter: drop-shadow(0 6px 12px rgba(82, 58, 168, 0.24));
+  filter: drop-shadow(0 6px 12px rgba(24, 14, 72, 0.28));
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -945,11 +945,11 @@
 .gs-trends-count {
   font-size: 11px;
   font-weight: 700;
-  color: #2b1f52;
-  background: rgba(255, 255, 255, 0.88);
+  color: #171717;
+  background: rgba(255, 255, 255, 0.94);
   padding: 3px 9px;
   border-radius: 999px;
-  border: 1px solid rgba(114, 98, 204, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.5);
 }
 
 .gs-trends-dots {
@@ -962,13 +962,13 @@
   width: 5px;
   height: 5px;
   border-radius: 999px;
-  background: rgba(43, 31, 82, 0.22);
+  background: rgba(255, 255, 255, 0.42);
   transition: width 0.2s ease, background-color 0.2s ease;
 }
 
 .gs-trends-dot--active {
   width: 12px;
-  background: #2b1f52;
+  background: #ffffff;
 }
 
 /* ==================== FLOATING BOTTOM DOCK ==================== */
@@ -989,12 +989,12 @@
 .gs-bottom-dock {
   position: relative;
   flex: 1;
-  height: 62px;
+  height: 64px;
   border-radius: 999px;
-  padding: 5px;
+  padding: 5px 8px;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 4px;
+  gap: 2px;
   overflow: hidden;
   background: linear-gradient(180deg,
       rgba(255, 255, 255, 0.44) 0%,
@@ -1031,8 +1031,10 @@
   border-radius: 999px;
   height: 100%;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 3px;
   color: #4a4a52;
   background: transparent;
   border: 1px solid transparent;
@@ -1055,6 +1057,17 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+
+.gs-dock-label {
+  position: relative;
+  z-index: 2;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: currentColor;
+  white-space: nowrap;
 }
 
 .gs-dock-slot:focus-visible {
@@ -1132,10 +1145,20 @@
 
 /* ==================== MUX 9:16 REELS STAGE ==================== */
 .gs-phone-shell--reels {
+  width: min(100vw, calc(100dvh * 9 / 16));
+  max-width: none;
   height: 100dvh;
   max-height: 100dvh;
   overflow: hidden;
-  background-color: #0b0b11;
+  background-color: #000000;
+}
+
+@media (max-width: 480px) {
+  .gs-phone-shell--reels {
+    width: 100%;
+    height: 100dvh;
+    box-shadow: none;
+  }
 }
 
 .gs-reels-stage {
@@ -1145,7 +1168,7 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: radial-gradient(circle at 50% 22%, #1d1228 0%, #0b0b11 72%);
+  background: #000000;
 }
 
 .gs-reels-topbar {
@@ -1161,21 +1184,41 @@
 }
 
 .gs-reel-top-circle {
+  position: relative;
+  overflow: hidden;
   width: 40px;
   height: 40px;
   border-radius: 999px;
-  background: rgba(16, 16, 24, 0.54);
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  border: none;
+  background: linear-gradient(155deg,
+      rgba(255, 255, 255, 0.24) 0%,
+      rgba(255, 255, 255, 0.08) 52%,
+      rgba(255, 255, 255, 0.16) 100%);
+  backdrop-filter: blur(20px) saturate(185%) contrast(1.06);
+  -webkit-backdrop-filter: blur(20px) saturate(185%) contrast(1.06);
   color: #ffffff;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   pointer-events: auto;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
-  transition: transform 0.16s ease, background-color 0.2s ease;
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.45),
+    inset 0 -1.5px 3px rgba(0, 0, 0, 0.32),
+    0 8px 22px rgba(0, 0, 0, 0.34);
+  transition: transform 0.16s ease, background 0.2s ease;
   -webkit-tap-highlight-color: transparent;
+}
+
+.gs-reel-top-circle::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 18%;
+  right: 18%;
+  height: 42%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0) 100%);
+  pointer-events: none;
 }
 
 .gs-reel-top-circle:active {
@@ -1201,21 +1244,33 @@
   scroll-snap-align: start;
   scroll-snap-stop: always;
   display: flex;
-  align-items: center;
+  align-items: stretch;
   justify-content: center;
-  padding: 12px 10px;
+  padding: 0;
 }
 
 .gs-reel-frame {
   position: relative;
-  width: min(100%, calc((100dvh - 24px) * 9 / 16));
-  aspect-ratio: 9 / 16;
-  max-height: 100%;
-  border-radius: 24px;
+  width: 100%;
+  height: 100%;
   overflow: hidden;
-  background: #14141d;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.56);
+  background: #000000;
+}
+
+.gs-reel-empty-state {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.gs-reel-empty-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.42);
+  letter-spacing: -0.01em;
 }
 
 .gs-reel-poster {
@@ -1241,15 +1296,21 @@
   width: 58px;
   height: 58px;
   border-radius: 999px;
-  background: rgba(16, 16, 24, 0.62);
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  border: none;
+  background: linear-gradient(155deg,
+      rgba(255, 255, 255, 0.26) 0%,
+      rgba(255, 255, 255, 0.09) 52%,
+      rgba(255, 255, 255, 0.18) 100%);
+  backdrop-filter: blur(20px) saturate(185%) contrast(1.06);
+  -webkit-backdrop-filter: blur(20px) saturate(185%) contrast(1.06);
   color: #ffffff;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.48),
+    inset 0 -1.5px 3px rgba(0, 0, 0, 0.34),
+    0 10px 28px rgba(0, 0, 0, 0.38);
 }
 
 .gs-reel-caption-overlay {
@@ -1331,11 +1392,18 @@
   height: 42px;
   padding: 9px;
   border-radius: 999px;
-  background: rgba(16, 16, 24, 0.48);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+  border: none;
+  background: linear-gradient(155deg,
+      rgba(255, 255, 255, 0.24) 0%,
+      rgba(255, 255, 255, 0.08) 52%,
+      rgba(255, 255, 255, 0.16) 100%);
+  backdrop-filter: blur(20px) saturate(185%) contrast(1.06);
+  -webkit-backdrop-filter: blur(20px) saturate(185%) contrast(1.06);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.45),
+    inset 0 -1.5px 3px rgba(0, 0, 0, 0.32),
+    0 8px 20px rgba(0, 0, 0, 0.32);
+  transition: background 0.18s ease, box-shadow 0.18s ease;
 }
 
 .gs-reel-action-btn:active {
@@ -1347,8 +1415,14 @@
 }
 
 .gs-reel-action-btn--liked svg {
-  background: rgba(230, 0, 126, 0.22);
-  border-color: rgba(255, 59, 154, 0.55);
+  background: linear-gradient(155deg,
+      rgba(255, 105, 180, 0.34) 0%,
+      rgba(230, 0, 126, 0.16) 52%,
+      rgba(255, 59, 154, 0.24) 100%);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 210, 232, 0.55),
+    inset 0 -1.5px 3px rgba(120, 0, 62, 0.35),
+    0 8px 20px rgba(230, 0, 126, 0.28);
 }
 
 .gs-reel-action-btn--saved {
@@ -1356,8 +1430,14 @@
 }
 
 .gs-reel-action-btn--saved svg {
-  background: rgba(255, 209, 102, 0.2);
-  border-color: rgba(255, 209, 102, 0.5);
+  background: linear-gradient(155deg,
+      rgba(255, 224, 140, 0.32) 0%,
+      rgba(255, 209, 102, 0.14) 52%,
+      rgba(255, 209, 102, 0.22) 100%);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 244, 204, 0.55),
+    inset 0 -1.5px 3px rgba(130, 92, 0, 0.32),
+    0 8px 20px rgba(255, 209, 102, 0.24);
 }
 
 .gs-reel-action-label {
