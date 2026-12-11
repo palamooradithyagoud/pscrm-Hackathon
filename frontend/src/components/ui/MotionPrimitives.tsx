@@ -54,6 +54,7 @@ interface RollButtonProps {
   variant?: 'dark' | 'white' | 'glass' | 'outline' | 'soft';
   href?: string;
   fullWidth?: boolean;
+  className?: string;
   onClick?: (e: React.MouseEvent<HTMLAnchorElement | HTMLButtonElement>) => void;
 }
 
@@ -62,9 +63,17 @@ export const RollButton: React.FC<RollButtonProps> = ({
   variant = 'dark',
   href,
   fullWidth = false,
+  className,
   onClick,
 }) => {
-  const cls = `lerova-btn lerova-btn--${variant} ${fullWidth ? 'lerova-btn--full' : ''}`;
+  const cls = [
+    'lerova-btn',
+    `lerova-btn--${variant}`,
+    fullWidth ? 'lerova-btn--full' : '',
+    className ?? '',
+  ]
+    .filter(Boolean)
+    .join(' ');
   const content = (
     <span className="lerova-btn-roll preset-button">
       <span className="lerova-btn-track">

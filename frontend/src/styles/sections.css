@@ -312,6 +312,40 @@
   background-color: #000000;
 }
 
+.lerova-btn.nav-get-started-btn {
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.lerova-btn.nav-get-started-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-color: var(--token-accent-magenta);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 0;
+}
+
+.lerova-btn.nav-get-started-btn .lerova-btn-roll {
+  z-index: 1;
+}
+
+.lerova-btn.nav-get-started-btn:active,
+.lerova-btn.nav-get-started-btn--filled,
+.lerova-btn.nav-get-started-btn--filled:hover {
+  background-color: var(--token-ink);
+  border-color: var(--token-accent-magenta);
+  color: var(--token-surface-white);
+}
+
+.lerova-btn.nav-get-started-btn:active::before,
+.lerova-btn.nav-get-started-btn--filled::before {
+  transform: scaleX(1);
+}
+
 .lerova-btn--white {
   background-color: var(--token-surface-white);
   border: 1px solid var(--token-surface-white);
@@ -2362,11 +2396,4 @@
   width: 100%;
   overflow: hidden;
   box-shadow: 0 32px 80px -20px rgba(23, 23, 23, 0.45);
-}
-
-/* ==================== BLANK PAGE ==================== */
-.blank-page {
-  width: 100%;
-  min-height: 100vh;
-  background-color: var(--token-surface-white);
 }

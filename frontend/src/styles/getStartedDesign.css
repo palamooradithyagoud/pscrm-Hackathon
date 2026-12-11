@@ -1,0 +1,751 @@
+/* Mobile design shell for /get-started (light magenta gradient + white cards, layout & styling only) */
+
+.gs-viewport {
+  min-height: 100dvh;
+  width: 100%;
+  background-color: var(--token-bg-page, #eeeef0);
+  display: flex;
+  justify-content: center;
+}
+
+.gs-phone-shell {
+  position: relative;
+  width: 100%;
+  max-width: 430px;
+  min-height: 100dvh;
+  background-color: #eeeef0;
+  display: flex;
+  flex-direction: column;
+  overflow-x: clip;
+  box-shadow: 0 12px 48px rgba(23, 23, 23, 0.12);
+}
+
+/* ==================== STICKY TOP HEADER ==================== */
+.gs-sticky-header {
+  position: fixed;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 430px;
+  height: 84px;
+  z-index: 30;
+  pointer-events: none;
+}
+
+.gs-sticky-backdrop {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #f7bddd 0%, #ee91c4 100%);
+}
+
+/* Concave light-magenta corner fillets + soft white feather below header once sheet reaches top */
+.gs-sticky-rim {
+  position: absolute;
+  top: 84px;
+  left: 0;
+  right: 0;
+  height: 24px;
+  pointer-events: none;
+}
+
+.gs-sticky-rim::before,
+.gs-sticky-rim::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  width: 24px;
+  height: 24px;
+}
+
+.gs-sticky-rim::before {
+  left: 0;
+  background: radial-gradient(circle at 24px 24px, transparent 23.5px, #ee91c4 24.5px);
+}
+
+.gs-sticky-rim::after {
+  right: 0;
+  background: radial-gradient(circle at 0px 24px, transparent 23.5px, #ee91c4 24.5px);
+}
+
+.gs-sticky-feather {
+  position: absolute;
+  top: 84px;
+  left: 0;
+  right: 0;
+  height: 18px;
+  border-top-left-radius: 24px;
+  border-top-right-radius: 24px;
+  border-top: 1px solid rgba(255, 255, 255, 0.85);
+  background: linear-gradient(180deg, rgba(238, 238, 240, 0.96) 0%, rgba(238, 238, 240, 0) 100%);
+  pointer-events: none;
+}
+
+.gs-sticky-controls {
+  position: relative;
+  z-index: 2;
+  height: 84px;
+  padding: 18px 14px 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.gs-sticky-center {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gs-circle-slot {
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0.24) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  box-shadow:
+    0 6px 18px rgba(176, 48, 118, 0.12),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.92),
+    inset 0 -1px 2px rgba(226, 113, 176, 0.16);
+}
+
+.gs-circle-slot--accent {
+  background: radial-gradient(circle at 38% 35%, rgba(255, 255, 255, 0.62), rgba(255, 210, 236, 0.28));
+  border-color: rgba(255, 255, 255, 0.85);
+}
+
+.gs-sticky-pill {
+  width: 100%;
+  height: 44px;
+  border-radius: 999px;
+  padding: 0 7px 0 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  overflow: hidden;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.56) 0%, rgba(255, 255, 255, 0.28) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(22px) saturate(185%);
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
+  box-shadow:
+    0 6px 18px rgba(176, 48, 118, 0.12),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.92),
+    inset 0 -1px 2px rgba(226, 113, 176, 0.14);
+}
+
+.gs-sticky-pill--interactive {
+  pointer-events: auto;
+}
+
+.gs-pill-goal {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.gs-pill-ring-wrap {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gs-pill-ring-icon {
+  position: absolute;
+  color: #3f2133;
+}
+
+.gs-pill-goal-copy {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+}
+
+.gs-pill-goal-label {
+  font-size: 9px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  color: #5e324a;
+  white-space: nowrap;
+}
+
+.gs-pill-goal-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: #240f1b;
+  white-space: nowrap;
+}
+
+.gs-pill-chips {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+.gs-pill-chip {
+  height: 28px;
+  padding: 0 6px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0.3) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.9);
+}
+
+.gs-pill-chip-arrow {
+  color: #5e324a;
+}
+
+/* Transparent Goal Milestone Strip between both top circles (design-only, no data) */
+.gs-goal-strip {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 2px;
+  background: transparent;
+}
+
+.gs-goal-summary {
+  flex: 0 0 22px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-right: 6px;
+  border-right: 1px solid rgba(128, 36, 88, 0.18);
+}
+
+.gs-goal-chevron {
+  color: rgba(110, 42, 82, 0.55);
+  flex: none;
+}
+
+.gs-goal-progress {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  justify-content: center;
+}
+
+.gs-goal-icons {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  align-items: end;
+  justify-items: center;
+}
+
+.gs-goal-icon-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(110, 42, 82, 0.44);
+}
+
+.gs-goal-icon-cell--active {
+  color: #c7006d;
+}
+
+.gs-goal-track-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  align-items: start;
+  justify-items: center;
+}
+
+.gs-goal-track-line {
+  position: absolute;
+  top: 3px;
+  left: 10%;
+  right: 10%;
+  height: 2.5px;
+  border-radius: 999px;
+  background-color: rgba(128, 36, 88, 0.2);
+}
+
+.gs-goal-node-cell {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.gs-goal-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background-color: rgba(128, 36, 88, 0.36);
+}
+
+.gs-goal-dot--active {
+  background-color: #ffffff;
+  border: 2px solid #d61f84;
+  box-shadow: 0 0 0 2.5px rgba(255, 255, 255, 0.55);
+}
+
+.gs-goal-tick {
+  width: 1.5px;
+  height: 4px;
+  border-radius: 999px;
+  background-color: rgba(128, 36, 88, 0.28);
+}
+
+/* ==================== TOP HERO BANNER ==================== */
+.gs-hero {
+  position: relative;
+  height: 380px;
+  width: 100%;
+  flex: none;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 32% 68%, rgba(255, 224, 241, 0.72) 0%, rgba(244, 152, 203, 0.24) 36%, transparent 62%),
+    radial-gradient(circle at 78% 22%, rgba(255, 244, 250, 0.65) 0%, transparent 48%),
+    linear-gradient(180deg,
+      #fce7f3 0%,
+      #f9c6e2 42%,
+      #f29ac9 78%,
+      #eb86bd 100%);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 0 16px 38px 16px;
+}
+
+.gs-hero-collapse-tint {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #f7bddd 0%, #ee91c4 100%);
+  pointer-events: none;
+}
+
+.gs-hero-dots {
+  position: relative;
+  z-index: 1;
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.32);
+  border: 1px solid rgba(255, 255, 255, 0.52);
+  backdrop-filter: blur(8px);
+}
+
+.gs-hero-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.65);
+}
+
+.gs-hero-dot--active {
+  width: 14px;
+  background: #ffffff;
+}
+
+/* ==================== CURVED WHITE MAIN SHEET ==================== */
+.gs-sheet {
+  position: relative;
+  z-index: 5;
+  flex: 1;
+  margin-top: -24px;
+  background-color: #eeeef0;
+  border-top-left-radius: 24px;
+  border-top-right-radius: 24px;
+  border-top: 1px solid rgba(255, 255, 255, 0.9);
+  padding: 16px 14px 120px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Asymmetric 2-Column Bento Grid: 2 tall left + 3 stacked right */
+.gs-bento-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.gs-bento-col {
+  display: grid;
+  gap: 10px;
+}
+
+.gs-bento-col--left {
+  grid-template-rows: repeat(2, minmax(150px, 1fr));
+}
+
+.gs-bento-col--right {
+  grid-template-rows: repeat(3, minmax(96px, 1fr));
+}
+
+.gs-card {
+  position: relative;
+  border-radius: 18px;
+  background: #ffffff;
+  border: 1px solid rgba(23, 23, 23, 0.065);
+  box-shadow: 0 4px 16px rgba(23, 23, 23, 0.04);
+  overflow: hidden;
+}
+
+/* Secondary 2-Card Row */
+.gs-secondary-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.gs-feature-card {
+  position: relative;
+  height: 92px;
+  border-radius: 18px;
+  background: #ffffff;
+  border: 1px solid rgba(23, 23, 23, 0.065);
+  box-shadow: 0 4px 16px rgba(23, 23, 23, 0.04);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 12px;
+}
+
+.gs-feature-card--tinted {
+  background:
+    linear-gradient(180deg, rgba(242, 154, 201, 0.14) 0%, transparent 48%),
+    #ffffff;
+}
+
+.gs-feature-well {
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(242, 154, 201, 0.28) 0%, rgba(242, 154, 201, 0.08) 65%, transparent 100%);
+  border: 1px solid rgba(235, 134, 189, 0.28);
+}
+
+/* Horizontal Quick Tile Strip (4 visible + 5th peeking) */
+.gs-tile-strip {
+  display: flex;
+  align-items: stretch;
+  gap: 14px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 6px 2px 4px 2px;
+}
+
+.gs-tile-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.gs-tile-slot {
+  flex: 0 0 74px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.gs-tile-box {
+  width: 68px;
+  height: 68px;
+  border-radius: 18px;
+  background: #ffffff;
+  border: 1px solid rgba(23, 23, 23, 0.07);
+  box-shadow: 0 4px 14px rgba(23, 23, 23, 0.045);
+}
+
+.gs-tile-box--circle {
+  border-radius: 999px;
+}
+
+/* Lower Horizontal Section Rows */
+.gs-section-block {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 8px;
+}
+
+.gs-section-rule {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 2px;
+}
+
+.gs-section-line {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(23, 23, 23, 0.12) 0%, rgba(23, 23, 23, 0.03) 100%);
+}
+
+.gs-section-diamond {
+  width: 6px;
+  height: 6px;
+  transform: rotate(45deg);
+  background: rgba(235, 134, 189, 0.55);
+  flex: none;
+}
+
+.gs-card-carousel {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 4px;
+}
+
+.gs-card-carousel::-webkit-scrollbar {
+  display: none;
+}
+
+.gs-wide-card {
+  flex: 0 0 68%;
+  height: 138px;
+  border-radius: 18px;
+  background: #ffffff;
+  border: 1px solid rgba(23, 23, 23, 0.065);
+  box-shadow: 0 4px 16px rgba(23, 23, 23, 0.04);
+}
+
+.gs-wide-card--blue,
+.gs-wide-card--amber {
+  background: #ffffff;
+}
+
+/* ==================== FLOATING BOTTOM DOCK ==================== */
+.gs-bottom-dock-wrap {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: calc(100% - 28px);
+  max-width: 402px;
+  z-index: 35;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.gs-bottom-dock {
+  position: relative;
+  flex: 1;
+  height: 62px;
+  border-radius: 999px;
+  padding: 5px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  overflow: hidden;
+  background: linear-gradient(165deg,
+      rgba(255, 255, 255, 0.24) 0%,
+      rgba(255, 255, 255, 0.08) 48%,
+      rgba(255, 240, 249, 0.22) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(16px) saturate(210%) contrast(1.06);
+  -webkit-backdrop-filter: blur(16px) saturate(210%) contrast(1.06);
+  box-shadow:
+    0 0 0 1px rgba(23, 23, 23, 0.07),
+    0 18px 40px -10px rgba(23, 23, 23, 0.16),
+    0 6px 16px -4px rgba(199, 0, 109, 0.12),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.98),
+    inset 0 -2px 4px rgba(155, 130, 150, 0.2),
+    inset 2px 0 4px rgba(255, 255, 255, 0.65),
+    inset -2px 0 4px rgba(255, 255, 255, 0.65);
+  pointer-events: auto;
+}
+
+.gs-bottom-dock::before {
+  content: '';
+  position: absolute;
+  top: 1px;
+  left: 10px;
+  right: 10px;
+  height: 48%;
+  border-radius: 999px;
+  background: linear-gradient(180deg,
+      rgba(255, 255, 255, 0.55) 0%,
+      rgba(255, 255, 255, 0.06) 70%,
+      rgba(255, 255, 255, 0) 100%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.gs-bottom-dock::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: radial-gradient(ellipse at 85% 95%,
+      rgba(242, 154, 201, 0.16) 0%,
+      transparent 55%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.gs-dock-slot {
+  position: relative;
+  border-radius: 999px;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #4a4a52;
+  background: transparent;
+  border: 1px solid transparent;
+  transition: color 0.22s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.gs-dock-slot:hover {
+  color: #171717;
+}
+
+.gs-dock-slot--active,
+.gs-dock-slot--active:hover {
+  color: #b80064;
+}
+
+.gs-dock-liquid-pill {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  z-index: 1;
+  background: linear-gradient(170deg,
+      rgba(255, 214, 237, 0.54) 0%,
+      rgba(242, 148, 200, 0.28) 54%,
+      rgba(255, 226, 242, 0.48) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(10px) saturate(180%);
+  -webkit-backdrop-filter: blur(10px) saturate(180%);
+  box-shadow:
+    0 0 0 0.5px rgba(230, 0, 126, 0.16),
+    inset 0 2px 3px rgba(255, 255, 255, 0.96),
+    inset 0 -2px 4px rgba(199, 0, 109, 0.18),
+    0 4px 12px rgba(199, 0, 109, 0.14);
+  pointer-events: none;
+}
+
+.gs-dock-liquid-pill::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 14%;
+  right: 14%;
+  height: 42%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0) 100%);
+}
+
+.gs-dock-icon {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gs-dock-slot:focus-visible {
+  outline: 2px solid #e6007e;
+  outline-offset: -2px;
+}
+
+.gs-bottom-orb {
+  position: relative;
+  width: 60px;
+  height: 60px;
+  flex: none;
+  border-radius: 999px;
+  padding: 5px;
+  background: linear-gradient(165deg,
+      rgba(255, 255, 255, 0.28) 0%,
+      rgba(255, 255, 255, 0.08) 52%,
+      rgba(255, 240, 249, 0.24) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(16px) saturate(210%) contrast(1.06);
+  -webkit-backdrop-filter: blur(16px) saturate(210%) contrast(1.06);
+  box-shadow:
+    0 0 0 1px rgba(23, 23, 23, 0.07),
+    0 16px 36px -8px rgba(226, 113, 176, 0.34),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.98),
+    inset 0 -2px 4px rgba(180, 120, 156, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.gs-bottom-orb-core {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  overflow: hidden;
+  background: linear-gradient(145deg,
+      #fde4f2 0%,
+      #f39ccb 48%,
+      #e271b0 100%);
+  box-shadow:
+    inset 0 2px 6px rgba(255, 255, 255, 0.72),
+    inset 0 -3px 6px rgba(190, 56, 130, 0.28),
+    0 2px 8px rgba(226, 113, 176, 0.24);
+}
+
+.gs-bottom-orb-core::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 18%;
+  right: 18%;
+  height: 42%;
+  border-radius: 999px;
+  background: radial-gradient(ellipse at 50% 25%,
+      rgba(255, 255, 255, 0.9) 0%,
+      rgba(255, 255, 255, 0.25) 58%,
+      transparent 100%);
+  pointer-events: none;
+}
+
+@media (max-width: 480px) {
+  .gs-phone-shell {
+    max-width: 100%;
+    box-shadow: none;
+  }
+
+  .gs-sticky-header {
+    max-width: 100%;
+  }
+}
