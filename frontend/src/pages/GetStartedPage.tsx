@@ -67,10 +67,17 @@ const GOAL_MILESTONES: Array<{ id: string; Icon: React.FC<{ size?: number; class
 interface GetStartedPageProps {
   onOpenJeeMain?: () => void;
   onOpenDoubts?: () => void;
+  onOpenMock?: () => void;
+  onOpenRoadmaps?: () => void;
 }
 
 /** Layout-only mobile design shell rendered at /get-started. */
-export const GetStartedPage: React.FC<GetStartedPageProps> = ({ onOpenJeeMain, onOpenDoubts }) => {
+export const GetStartedPage: React.FC<GetStartedPageProps> = ({
+  onOpenJeeMain,
+  onOpenDoubts,
+  onOpenMock,
+  onOpenRoadmaps,
+}) => {
   const [activeTab, setActiveTab] = useState<DockTab>('home');
   const [showStickyPill, setShowStickyPill] = useState(false);
   const [ntaFilled, setNtaFilled] = useState(false);
@@ -327,15 +334,27 @@ export const GetStartedPage: React.FC<GetStartedPageProps> = ({ onOpenJeeMain, o
                   </div>
                   <span className="gs-tile-label">Friend Mock</span>
                 </div>
-                <div className="gs-tile-slot">
+                <div
+                  className="gs-tile-slot"
+                  role="button"
+                  tabIndex={0}
+                  style={{ cursor: 'pointer' }}
+                  onClick={() => onOpenRoadmaps?.()}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onOpenRoadmaps?.();
+                    }
+                  }}
+                >
                   <div className="gs-tile-box gs-tile-box--circle">
                     <img
-                      src="/feature-art/news.png"
-                      alt="News"
+                      src="/feature-art/roadmaps.png"
+                      alt="Roadmaps"
                       className="gs-tile-icon"
                     />
                   </div>
-                  <span className="gs-tile-label">News</span>
+                  <span className="gs-tile-label">Roadmaps</span>
                 </div>
                 <div className="gs-tile-slot">
                   <div className="gs-tile-box">
@@ -391,6 +410,10 @@ export const GetStartedPage: React.FC<GetStartedPageProps> = ({ onOpenJeeMain, o
                     onClick={() => {
                       if (id === 'doubts' && onOpenDoubts) {
                         onOpenDoubts();
+                        return;
+                      }
+                      if (id === 'mock' && onOpenMock) {
+                        onOpenMock();
                         return;
                       }
                       setActiveTab(id);

@@ -13,6 +13,7 @@ from .core.config import get_settings as get_core_settings
 from .mux_service import MuxService
 from .routers.doubts import router as doubts_router
 from .routers.health import router as health_router
+from .routers.mocks import router as mocks_router
 from .routers.pyqs import router as pyqs_router
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
@@ -51,6 +52,7 @@ def create_app() -> FastAPI:
     app.include_router(health_router, prefix="/api")
     app.include_router(pyqs_router, prefix="/api")
     app.include_router(doubts_router, prefix="/api")
+    app.include_router(mocks_router, prefix="/api")
 
     def get_mux_service(cfg: MuxSettings = Depends(get_mux_settings)) -> MuxService:
         return MuxService(cfg)

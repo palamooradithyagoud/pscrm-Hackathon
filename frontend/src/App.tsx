@@ -14,10 +14,14 @@ import { WhySection } from './components/sections/WhySection';
 import { CourseItem } from './data/rankupData';
 import { GetStartedPage } from './pages/GetStartedPage';
 import { JeeMainPage } from './pages/JeeMainPage';
+import { MockTestPage } from './pages/MockTestPage';
+import { RoadmapsPage } from './pages/RoadmapsPage';
 
 const GET_STARTED_PATH = '/get-started';
 const JEE_MAIN_PATH = '/jee-main';
 const DOUBTS_PATH = '/doubts';
+const MOCK_PATH = '/mock';
+const ROADMAPS_PATH = '/roadmaps';
 const DEFAULT_TITLE = 'RankUp — India’s First Personalized Practicing Platform';
 
 const normalizePath = (pathname: string) => pathname.replace(/\/+$/, '') || '/';
@@ -43,6 +47,10 @@ export function App() {
       document.title = 'JEE Main — RankUp';
     } else if (path === DOUBTS_PATH) {
       document.title = 'Doubt Queue — RankUp';
+    } else if (path === MOCK_PATH) {
+      document.title = 'Mock Tests — RankUp';
+    } else if (path === ROADMAPS_PATH) {
+      document.title = 'Roadmaps — RankUp';
     } else {
       document.title = DEFAULT_TITLE;
     }
@@ -63,6 +71,8 @@ export function App() {
       <GetStartedPage
         onOpenJeeMain={() => navigateTo(JEE_MAIN_PATH)}
         onOpenDoubts={() => navigateTo(DOUBTS_PATH)}
+        onOpenMock={() => navigateTo(MOCK_PATH)}
+        onOpenRoadmaps={() => navigateTo(ROADMAPS_PATH)}
       />
     );
   }
@@ -73,6 +83,14 @@ export function App() {
 
   if (path === DOUBTS_PATH) {
     return <JeeMainPage initialTab="doubts" onBack={() => navigateTo(GET_STARTED_PATH)} />;
+  }
+
+  if (path === MOCK_PATH) {
+    return <MockTestPage onBack={() => navigateTo(GET_STARTED_PATH)} />;
+  }
+
+  if (path === ROADMAPS_PATH) {
+    return <RoadmapsPage onBack={() => navigateTo(GET_STARTED_PATH)} />;
   }
 
   return (
