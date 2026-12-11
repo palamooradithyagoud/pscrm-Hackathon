@@ -26,10 +26,8 @@ export const Navbar: React.FC = () => {
       { id: 'featured', href: '#featured' },
       { id: 'how-it-works', href: '#featured' },
       { id: 'experience', href: '#featured' },
-      { id: 'instructors', href: '#featured' },
       { id: 'stories', href: '#featured' },
-      { id: 'resources', href: '#resources' },
-      { id: 'faq', href: '#resources' },
+      { id: 'faq', href: '#newsletter' },
       { id: 'newsletter', href: '#newsletter' },
     ];
     const handleScroll = () => {

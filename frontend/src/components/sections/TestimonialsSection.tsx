@@ -65,7 +65,7 @@ export const TestimonialsSection: React.FC = () => {
                 <RollButton
                   label={TESTIMONIAL_DATA.ctaLabel}
                   variant="outline"
-                  href="#resources"
+                  href="#featured"
                 />
               </div>
             </div>

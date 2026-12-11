@@ -1,13 +1,10 @@
 import React, { useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArticleItem, CourseItem } from '../../data/rankupData';
-import { ClockIcon, PlusIcon, StackIcon, StarIcon } from './Icons';
+import { CourseItem } from '../../data/rankupData';
+import { CheckIcon, PlusIcon, StackIcon } from './Icons';
 import { Chip, LEROVA_SPRING, RollButton } from './MotionPrimitives';
 
-type PreviewPayload =
-  | { kind: 'course'; item: CourseItem }
-  | { kind: 'article'; item: ArticleItem }
-  | null;
+type PreviewPayload = { kind: 'course'; item: CourseItem } | null;
 
 interface PreviewModalProps {
   payload: PreviewPayload;
@@ -44,11 +41,23 @@ export const PreviewModal: React.FC<PreviewModalProps> = ({ payload, onClose }) 
             role="dialog"
             aria-modal="true"
           >
-            <div style={{ position: 'relative', height: 240, width: '100%' }}>
+            <div
+              style={{
+                position: 'relative',
+                height: 240,
+                width: '100%',
+                backgroundColor: payload.item.canvasBg,
+                padding: 18,
+              }}
+            >
               <img
                 src={payload.item.image}
                 alt={payload.item.title}
-                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  objectFit: 'contain',
+                }}
               />
               <button
                 type="button"
@@ -75,42 +84,27 @@ export const PreviewModal: React.FC<PreviewModalProps> = ({ payload, onClose }) 
             </div>
 
             <div style={{ padding: 28, display: 'flex', flexDirection: 'column', gap: 14 }}>
-              {payload.kind === 'course' ? (
-                <>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-                    <Chip label={payload.item.badge} variant="fog" />
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                      <StarIcon size={15} color="#f5b93a" />
-                      <span className="preset-button" style={{ color: 'var(--token-ink)' }}>
-                        {payload.item.rating}
-                      </span>
-                    </div>
-                  </div>
-                  <h3 className="preset-h3-large">{payload.item.title}</h3>
-                  <p className="preset-body-sm">
-                    {payload.item.category} · {payload.item.price}
-                  </p>
-                  <p className="preset-body-md">{payload.item.description}</p>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 20, paddingTop: 4 }}>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }} className="preset-body-sm">
-                      <StackIcon size={16} color="#5f5f66" />
-                      {payload.item.lessons}
-                    </span>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }} className="preset-body-sm">
-                      <ClockIcon size={16} color="#5f5f66" />
-                      {payload.item.duration}
-                    </span>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div className="preset-eyebrow" style={{ color: 'var(--token-muted-slate)' }}>
-                    {payload.item.category} · {payload.item.readingTime}
-                  </div>
-                  <h3 className="preset-h3-large">{payload.item.title}</h3>
-                  <p className="preset-body-md">{payload.item.excerpt}</p>
-                </>
-              )}
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+                <Chip label={payload.item.badge} variant="fog" />
+                <span className="preset-eyebrow" style={{ color: 'var(--token-accent-magenta)' }}>
+                  Feature {payload.item.featureNumber}
+                </span>
+              </div>
+              <h3 className="preset-h3-large">{payload.item.title}</h3>
+              <p className="preset-body-sm">
+                {payload.item.category} · {payload.item.subtitleTag}
+              </p>
+              <p className="preset-body-md">{payload.item.description}</p>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 20, paddingTop: 4 }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }} className="preset-body-sm">
+                  <StackIcon size={16} color="#5f5f66" />
+                  {payload.item.highlights[0]}
+                </span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }} className="preset-body-sm">
+                  <CheckIcon size={16} color="#5f5f66" />
+                  {payload.item.highlights[1]}
+                </span>
+              </div>
 
               <div style={{ paddingTop: 8 }}>
                 <RollButton label="Close Preview" variant="dark" onClick={onClose} fullWidth />

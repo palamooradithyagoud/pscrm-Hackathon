@@ -9,13 +9,13 @@ export interface CourseItem {
   slug: string;
   title: string;
   category: string;
-  price: string;
+  subtitleTag: string;
   description: string;
   badge: string;
-  lessons: string;
-  duration: string;
-  rating: string;
+  highlights: [string, string];
+  featureNumber: string;
   image: string;
+  canvasBg: string;
 }
 
 export interface FeatureItem {
@@ -29,25 +29,6 @@ export interface CategoryItem {
   variant: 'burst' | 'asterisk' | 'orbit' | 'sun';
   title: string;
   skills: string;
-}
-
-export interface InstructorItem {
-  id: string;
-  tag: string;
-  name: string;
-  role: string;
-  photo: string;
-}
-
-export interface ArticleItem {
-  id: string;
-  slug: string;
-  category: string;
-  readingTime: string;
-  title: string;
-  excerpt: string;
-  action: string;
-  image: string;
 }
 
 export interface FaqItem {
@@ -65,9 +46,8 @@ export interface PartnerLogoItem {
 export const NAV_LINKS: NavLinkItem[] = [
   { label: 'Home', href: '#top', num: '{ 01 }' },
   { label: 'About', href: '#why', num: '{ 02 }' },
-  { label: 'Courses', href: '#featured', num: '{ 03 }' },
-  { label: 'Blog', href: '#resources', num: '{ 04 }' },
-  { label: 'Contact', href: '#newsletter', num: '{ 05 }' },
+  { label: 'Features', href: '#featured', num: '{ 03 }' },
+  { label: 'Contact', href: '#newsletter', num: '{ 04 }' },
 ];
 
 export const HERO_DATA = {
@@ -163,130 +143,124 @@ export const WHY_LEROVA_DATA = {
 
 export const CATEGORIES_DATA = {
   eyebrow: 'Find your direction',
-  leadHeading: 'Discover What You Can Become. ',
+  leadHeading: 'Choose Your Target Exam Track. ',
   mutedHeading:
-    'From creative thinking to technical expertise, explore learning paths that match your interests and ambitions.',
+    'From national engineering and medical entrances to state CETs, defence, and government exams — follow personalized roadmaps built for your rank.',
   items: [
     {
-      variant: 'burst',
-      title: 'Design & Creativity',
-      skills: 'UI/UX, Graphic Design, Branding',
-    },
-    {
-      variant: 'asterisk',
-      title: 'Business & Marketing',
-      skills: 'Digital Marketing, Strategy, Sales',
-    },
-    {
       variant: 'orbit',
-      title: 'Technology & Development',
-      skills: 'Web Development, Programming, AI',
+      title: 'Engineering Entrances',
+      skills: 'JEE Main, JEE Advanced, BITSAT, VITEEE, AIT',
+    },
+    {
+      variant: 'burst',
+      title: 'State Engineering CETs',
+      skills: 'AP EAPCET, TG EAPCET, MHT CET, KCET, WBJEE',
     },
     {
       variant: 'sun',
-      title: 'Data & Analytics',
-      skills: 'Data Analysis, Visualization, Insights',
+      title: 'Medical Entrance',
+      skills: 'NEET UG, NCERT Biology, Physics, Chemistry',
+    },
+    {
+      variant: 'asterisk',
+      title: 'Defence & Govt Exams',
+      skills: 'NDA, SSC CGL, Quant, Reasoning, GS',
     },
   ] as CategoryItem[],
-  pillLabel: 'Explore Category',
+  pillLabel: 'Explore Track',
 };
 
 export const FEATURED_COURSES_DATA = {
-  eyebrow: 'Handpicked for you',
-  heading: 'Skills Worth Investing In.',
+  eyebrow: 'Everything inside RankUp',
+  heading: 'Built for Every Stage of Prep.',
   subtitle:
-    'Discover thoughtfully designed courses that help you move from curiosity to capability.',
-  ctaLabel: 'View All Courses',
+    'Six focused tools designed to help you learn deeply, practice daily, save tricky doubts, and stay exam-ready.',
+  ctaLabel: 'Explore All Features',
   courses: [
     {
       id: 'm1WdsvVBg',
-      slug: 'ui-ux-design-from-zero-to-pro',
-      title: 'UI/UX Design: From Zero to Pro',
-      category: 'Design & Creativity',
-      price: '$49',
+      slug: 'learning',
+      title: 'Deep Concept Learning',
+      category: '01 · Learning',
+      subtitleTag: 'High-Quality Resources',
       description:
-        'Learn user research, wireframing, prototyping, and interface design.',
-      badge: 'Bestseller',
-      lessons: '12 Lessons',
-      duration: '4.5 Hours',
-      rating: '4.9',
-      image:
-        'https://framerusercontent.com/images/jCGAnjckMzXEX5eS1qslNRxHg.jpg?width=1200&height=1500',
+        'Master core JEE, NEET, and competitive exam topics with clear visual notes, curated guides, and crisp concept breakdowns.',
+      badge: 'Learning',
+      highlights: ['Curated Notes', 'Scroll Lessons'],
+      featureNumber: '01',
+      image: '/feature-art/learning.svg',
+      canvasBg: '#f3f0ff',
     },
     {
       id: 'WjivrljEn',
-      slug: 'digital-marketing-essentials',
-      title: 'Digital Marketing Essentials',
-      category: 'Business & Marketing',
-      price: '$39',
+      slug: 'practicing',
+      title: 'Adaptive Practicing',
+      category: '02 · Practicing',
+      subtitleTag: 'Exam-Grade Drills',
       description:
-        'Understand content strategy, SEO, social media, and campaign planning.',
-      badge: 'Popular',
-      lessons: '16 Lessons',
-      duration: '6 Hours',
-      rating: '4.8',
-      image:
-        'https://framerusercontent.com/images/dbsN6acjxIOv9FTSgo9nWBB5lbc.jpg?width=1200&height=1800',
+        'Solve chapter-wise question banks, past-year papers, and timed mock tests calibrated to boost your speed and accuracy.',
+      badge: 'Practicing',
+      highlights: ['Topic Drills', 'Timed Mocks'],
+      featureNumber: '02',
+      image: '/feature-art/practicing.svg',
+      canvasBg: '#fff1eb',
     },
     {
       id: 'vgrkDVdis',
-      slug: 'modern-web-development',
-      title: 'Modern Web Development',
-      category: 'Technology & Development',
-      price: '$59',
+      slug: 'doubt-saving-playlists',
+      title: 'Doubt Saving Playlists',
+      category: '03 · Doubt Saving',
+      subtitleTag: 'Just Like Instagram Collections',
       description:
-        'Build responsive websites and understand the fundamentals of the modern web.',
-      badge: 'New',
-      lessons: '20 Lessons',
-      duration: '8 Hours',
-      rating: '4.9',
-      image:
-        'https://framerusercontent.com/images/4FwsuQAbI6VdsMd0pGUEhSWnA.jpg?width=1200&height=1800',
+        'Bookmark tricky doubts with one tap and group them into custom subject playlists just like saving reels on Instagram.',
+      badge: 'Playlist Save',
+      highlights: ['Custom Folders', 'Quick Revise'],
+      featureNumber: '03',
+      image: '/feature-art/doubt-playlist.svg',
+      canvasBg: '#fdeef6',
     },
     {
       id: 'kcW63fioa',
-      slug: 'brand-identity-visual-design',
-      title: 'Brand Identity & Visual Design',
-      category: 'Design & Creativity',
-      price: '$45',
+      slug: 'exam-roadmaps',
+      title: 'Active Exam Roadmaps',
+      category: '04 · Roadmaps',
+      subtitleTag: 'Structured Milestones',
       description:
-        'Shape a brand from idea to identity with colour, type, and visual systems.',
-      badge: "Editor's Pick",
-      lessons: '14 Lessons',
-      duration: '5 Hours',
-      rating: '4.7',
-      image:
-        'https://framerusercontent.com/images/6OMOpv9V4en9z3Ftot4fQRXNs.jpg?width=1200&height=1800',
+        'Follow clear week-by-week preparation roadmaps built for your exact target exam so you always know what to study next.',
+      badge: 'Roadmaps',
+      highlights: ['Exam Tracks', 'Daily Targets'],
+      featureNumber: '04',
+      image: '/feature-art/roadmaps.svg',
+      canvasBg: '#ebf9f1',
     },
     {
       id: 'HEc_b6tKx',
-      slug: 'data-analytics-for-beginners',
-      title: 'Data Analytics for Beginners',
-      category: 'Data & Analytics',
-      price: '$49',
+      slug: 'personalized-ai-mentor',
+      title: 'Personalized AI Mentor',
+      category: '05 · AI Mentor',
+      subtitleTag: '24/7 Smart Guidance',
       description:
-        'Turn raw numbers into clear charts, insights, and better decisions.',
-      badge: 'Popular',
-      lessons: '15 Lessons',
-      duration: '5.5 Hours',
-      rating: '4.8',
-      image:
-        'https://framerusercontent.com/images/PclgnW6yv5vlDHbfe8nJpRyjrrU.jpg?width=1200&height=1800',
+        'Get instant step-by-step hints, mistake pattern diagnosis, and personal revision guidance tailored to how you attempt questions.',
+      badge: 'AI Mentor',
+      highlights: ['Error Insights', 'Instant Hints'],
+      featureNumber: '05',
+      image: '/feature-art/ai-mentor.svg',
+      canvasBg: '#edf5ff',
     },
     {
       id: 'womUvaxzY',
-      slug: 'ai-tools-for-everyday-productivity',
-      title: 'AI Tools for Everyday Productivity',
-      category: 'Technology & Development',
-      price: '$35',
+      slug: 'trick-bits',
+      title: 'High-Yield Trick Bits',
+      category: '06 · Trick Bits',
+      subtitleTag: 'Fast Exam Shortcuts',
       description:
-        'Use AI assistants to plan, write, research, and get more done.',
-      badge: 'New',
-      lessons: '10 Lessons',
-      duration: '3.5 Hours',
-      rating: '4.7',
-      image:
-        'https://framerusercontent.com/images/M7GF0E0281WTpC7iYuqrHaDDJwM.jpg?width=1200&height=1600',
+        'Remember sharp elimination tactics, formula shortcuts, and bite-sized trick bits that save precious seconds in the exam hall.',
+      badge: 'Trick Bits',
+      highlights: ['1-Min Hacks', 'Formula Cards'],
+      featureNumber: '06',
+      image: '/feature-art/trick-bits.svg',
+      canvasBg: '#fff7dc',
     },
   ] as CourseItem[],
 };
@@ -294,49 +268,81 @@ export const FEATURED_COURSES_DATA = {
 export const HOW_IT_WORKS_DATA = {
   heading: 'Three Simple Steps. A World of Possibilities.',
   closingQuote:
-    'Start small, stay consistent, and turn every lesson into progress.',
+    'Start small, stay consistent, and turn every concept into rank progress.',
   step1: {
     tag: '{ step 01 }',
-    title: 'Choose Your Path',
-    text: 'Find courses that align with your interests, goals, and the skills you want to develop.',
-    mockTitle: 'Pick a learning path',
-    options: ['Design & Creativity', 'Business & Marketing', 'Technology'],
-    mockCta: 'Start Path',
+    title: 'Select the Subject',
+    text: 'Pick Physics, Chemistry, or Mathematics tailored to your competitive exam roadmap and target score.',
+    mockTitle: 'Select a subject',
+    options: ['Physics', 'Chemistry', 'Mathematics'],
+    mockCta: 'Start Subject',
   },
   step2: {
     tag: '{ step 02 }',
-    title: 'Learn at Your Pace',
-    text: 'Follow expert-led lessons, practice new concepts, and make learning part of your routine.',
-    lessons: [
-      {
-        title: 'User Research',
-        meta: 'Lesson 3 · Completed',
-        status: '✓',
-        active: false,
-      },
-      {
-        title: 'Wireframes',
-        meta: 'Lesson 4 · 12 min left',
-        status: '68%',
-        active: true,
-      },
-      {
-        title: 'User Flows',
-        meta: 'Lesson 5 · Up next',
-        status: '—',
-        active: false,
-      },
+    title: 'Explore Focused Lessons',
+    text: 'Work through crisp concept lessons, solved examples, and structured chapters at your own pace.',
+    lessonsBySubject: [
+      [
+        {
+          title: 'Laws of Motion',
+          meta: 'Lesson 3 · Completed',
+          status: '✓',
+        },
+        {
+          title: 'Electrostatics & Gauss Law',
+          meta: 'Lesson 4 · 12 min left',
+          status: '68%',
+        },
+        {
+          title: 'Current Electricity',
+          meta: 'Lesson 5 · Up next',
+          status: '—',
+        },
+      ],
+      [
+        {
+          title: 'Atomic Structure',
+          meta: 'Lesson 2 · Completed',
+          status: '✓',
+        },
+        {
+          title: 'Chemical Bonding',
+          meta: 'Lesson 3 · 10 min left',
+          status: '72%',
+        },
+        {
+          title: 'Thermodynamics',
+          meta: 'Lesson 4 · Up next',
+          status: '—',
+        },
+      ],
+      [
+        {
+          title: 'Limits & Continuity',
+          meta: 'Lesson 4 · Completed',
+          status: '✓',
+        },
+        {
+          title: 'Definite Integration',
+          meta: 'Lesson 5 · 15 min left',
+          status: '64%',
+        },
+        {
+          title: 'Vector Algebra',
+          meta: 'Lesson 6 · Up next',
+          status: '—',
+        },
+      ],
     ],
   },
   step3: {
     tag: '{ step 03 }',
-    title: 'Put Skills Into Action',
-    text: 'Apply what you learn to projects, your career, and the opportunities ahead.',
-    mockTitle: 'Final project',
-    photoUrl:
-      'https://framerusercontent.com/images/8jjKKucjEJ4JcA2HIZtTbTi5LEs.jpg?width=1200&height=1200',
-    statusTitle: 'Portfolio piece published',
-    statusSub: 'Shared with 3 reviewers',
+    title: 'Start Learning',
+    text: 'Absorb high-yield ideas visually, save doubts into playlists, and practice smarter every day.',
+    mockTitle: 'Active Learning',
+    photoUrl: '/feature-art/learning.svg',
+    statusTitle: 'Concept mastered & bookmarked',
+    statusSub: 'Saved to Doubt Playlist & Trick Bits',
   },
 };
 
@@ -347,7 +353,7 @@ export const EXPERIENCE_DATA = {
     'https://framerusercontent.com/images/vYayXT21SByPrtaDjQdlK6jvFoU.jpg?width=1200&height=1798',
   lessonBadge: 'Lesson 4 of 12',
   progressTag: '{ your progress }',
-  progressCourse: 'UI/UX Design: From Zero to Pro',
+  progressCourse: 'JEE Physics: Rotational Motion',
   progressValue: 68,
   continueLabel: 'Continue',
   benefits: [
@@ -362,106 +368,18 @@ export const EXPERIENCE_DATA = {
   ctaLabel: 'Start Your Learning Journey',
 };
 
-export const INSTRUCTORS_DATA = {
-  sectionLabel: 'Learn from the best',
-  leadHeading: 'Experience Meets Passion for Teaching. ',
-  mutedHeading:
-    'Learn from professionals who bring real-world experience, thoughtful guidance, and a passion for helping others grow.',
-  ctaLabel: 'Meet All Instructors',
-  instructors: [
-    {
-      id: 'HcuR9sHfZ',
-      tag: '{ instructor }',
-      name: 'Olivia Bennett',
-      role: 'Product Design Mentor',
-      photo:
-        'https://framerusercontent.com/images/AbmhCstJDuQwBa5cD4fugrfpq4.jpg?width=1200&height=1500',
-    },
-    {
-      id: 'mPD43s0DY',
-      tag: '{ instructor }',
-      name: 'Daniel Carter',
-      role: 'Marketing Strategist',
-      photo:
-        'https://framerusercontent.com/images/SSVse3QhGxeywHPceDtRffNqZY.jpg?width=1200&height=1800',
-    },
-    {
-      id: 'V3zA9Z1fT',
-      tag: '{ instructor }',
-      name: 'Ethan Brooks',
-      role: 'Software Developer',
-      photo:
-        'https://framerusercontent.com/images/qXK7caowzD5pxvDl35z1NyWCgDE.jpg?width=1200&height=1800',
-    },
-    {
-      id: 'vsAvaswg4',
-      tag: '{ instructor }',
-      name: 'Sophia Mitchell',
-      role: 'Data Analytics Educator',
-      photo:
-        'https://framerusercontent.com/images/ohF4CZliflFs1vjmKQMPE98.jpg?width=1200&height=1800',
-    },
-  ] as InstructorItem[],
-};
-
 export const TESTIMONIAL_DATA = {
-  eyebrow: 'Stories of growth',
-  heading: 'Small Steps. Big Transformations.',
+  eyebrow: 'Student stories',
+  heading: 'Small Steps. Big Rank Jumps.',
   subtitle:
-    'Every learning journey is different. The right knowledge can help you discover new strengths and move forward with confidence.',
-  quote: '“RankUp helped me turn my curiosity into real skills.”',
-  body: 'The learning experience made complex topics feel more approachable. I could practice at my own pace and apply what I learned to my work.',
-  author: 'Emily Parker',
-  role: 'UX Designer · Sample testimonial',
+    'Every aspirant’s prep is unique. Targeted practice, saved doubt playlists, and smart insights help turn weak chapters into reliable scores.',
+  quote: '“RankUp turned my tricky doubts into my strongest topics.”',
+  body: 'Saving missed questions into Doubt Playlists and revising with quick Trick Bits stopped me from repeating silly mistakes across JEE mock tests.',
+  author: 'Ananya Sharma',
+  role: 'JEE Main Aspirant · Sample testimonial',
   photoUrl:
     'https://framerusercontent.com/images/FzrkdnMRXJujRh9u2QwgHENrnHI.jpg?width=1200&height=1200',
-  ctaLabel: 'Discover More Stories',
-};
-
-export const RESOURCES_DATA = {
-  eyebrow: 'Ideas that inspire',
-  leadHeading: 'Fresh Perspectives for Your Next Step. ',
-  mutedHeading:
-    'Explore practical advice, thoughtful insights, and useful resources to keep your curiosity alive.',
-  ctaLabel: 'Explore All Articles',
-  articles: [
-    {
-      id: 'tizI25s8b',
-      slug: 'how-to-build-a-learning-habit-that-lasts',
-      category: 'Learning Tips',
-      readingTime: '6 min read',
-      title: 'How to Build a Learning Habit That Lasts',
-      excerpt:
-        'Create a realistic routine and make consistent progress without feeling overwhelmed.',
-      action: 'Read Article',
-      image:
-        'https://framerusercontent.com/images/AuNMTxFb2gdYMgzE5W1TQXHnLs4.jpg?width=2000&height=1333',
-    },
-    {
-      id: 'RO4yQ_p9L',
-      slug: 'the-skills-that-help-creative-careers-grow',
-      category: 'Career Growth',
-      readingTime: '5 min read',
-      title: 'The Skills That Help Creative Careers Grow',
-      excerpt:
-        'Explore ways to develop your creative thinking and strengthen your professional toolkit.',
-      action: 'Read Article',
-      image:
-        'https://framerusercontent.com/images/NaGMKeql8FnolnikdR35FIRdg.jpg?width=2000&height=1333',
-    },
-    {
-      id: 'yeBE0bmcK',
-      slug: 'a-beginners-guide-to-learning-web-development',
-      category: 'Technology',
-      readingTime: '8 min read',
-      title: 'A Beginner’s Guide to Learning Web Development',
-      excerpt:
-        'Understand the fundamentals and discover a practical starting point for your journey.',
-      action: 'Read Article',
-      image:
-        'https://framerusercontent.com/images/C1KpNH6IWsrXJkqpcGfPeLfsb8.jpg?width=2000&height=1333',
-    },
-  ] as ArticleItem[],
+  ctaLabel: 'Explore Features',
 };
 
 export const FAQ_DATA = {
@@ -531,14 +449,14 @@ export const FOOTER_DATA = {
     links: [
       { label: 'Home', href: '#top' },
       { label: 'About Us', href: '#why' },
-      { label: 'All Courses', href: '#featured' },
-      { label: 'Our Instructors', href: '#instructors' },
+      { label: 'Features', href: '#featured' },
+      { label: 'How It Works', href: '#how-it-works' },
     ],
   },
   resourcesColumn: {
     heading: 'Resources',
     links: [
-      { label: 'Blog', href: '#resources' },
+      { label: 'Exam Tracks', href: '#categories' },
       { label: 'FAQs', href: '#faq' },
       { label: 'Contact', href: '#newsletter' },
       { label: 'Help Center', href: '#faq' },
