@@ -752,3 +752,36 @@ export const SegmentedGoalRing: React.FC<{
     <path d="M3.1 11.8A11.2 11.2 0 0 1 11.8 3.1" stroke={segmentColor} strokeWidth="2.4" strokeLinecap="round" />
   </svg>
 );
+
+export const EditSquareIcon: React.FC<IconProps> = ({
+  size = 13,
+  color = 'currentColor',
+  strokeWidth = 1.75,
+  className,
+  style,
+}) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    className={className}
+    style={style}
+    aria-hidden="true"
+  >
+    <path
+      d="M11 4.5H6C4.895 4.5 4 5.395 4 6.5V18C4 19.105 4.895 20 6 20H17.5C18.605 20 19.5 19.105 19.5 18V13"
+      stroke={color}
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M17.25 3.75C18.078 2.922 19.422 2.922 20.25 3.75C21.078 4.578 21.078 5.922 20.25 6.75L11.75 15.25L8 16L8.75 12.25L17.25 3.75Z"
+      stroke={color}
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);

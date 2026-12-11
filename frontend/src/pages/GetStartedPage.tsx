@@ -4,6 +4,7 @@ import {
   ArrowRightCircleIcon,
   ChevronRightIcon,
   DoubtsIcon,
+  EditSquareIcon,
   FlameStreakIcon,
   HomeIcon,
   MilestoneCrawlIcon,
@@ -17,11 +18,34 @@ import {
   TrophyIcon,
 } from '../components/ui/Icons';
 import { JeeLessonTrendsCard } from '../components/ui/JeeLessonTrendsCard';
+import { MuxVideoSection } from '../components/ui/MuxVideoSection';
 import '../styles/getStartedDesign.css';
 
 // .gs-hero (380px) - .gs-sheet overlap (24px) - .gs-sticky-header height (84px) = 272px
 const HEADER_COLLAPSE_Y = 272;
-const DOCK_LIQUID_SPRING = { type: 'spring' as const, stiffness: 420, damping: 28, mass: 0.75 };
+const DEFAULT_EXAM_DATE = '2027-01-20';
+const MS_PER_DAY = 86_400_000;
+
+const computeDaysLeft = (isoDate: string): number => {
+  const [y, m, d] = isoDate.split('-').map(Number);
+  if (!y || !m || !d) return 0;
+  const now = new Date();
+  const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const targetUtc = Date.UTC(y, m - 1, d);
+  return Math.max(0, Math.round((targetUtc - todayUtc) / MS_PER_DAY));
+};
+
+const formatExamDate = (isoDate: string): string => {
+  const [y, m, d] = isoDate.split('-').map(Number);
+  if (!y || !m || !d) return isoDate;
+  const date = new Date(Date.UTC(y, m - 1, d));
+  return date.toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+};
 
 type DockTab = 'home' | 'play' | 'doubts' | 'mock';
 
@@ -49,9 +73,16 @@ export const GetStartedPage: React.FC<GetStartedPageProps> = ({ onOpenJeeMain })
   const [activeTab, setActiveTab] = useState<DockTab>('home');
   const [showStickyPill, setShowStickyPill] = useState(false);
   const [ntaFilled, setNtaFilled] = useState(false);
+  const [examDate, setExamDate] = useState(DEFAULT_EXAM_DATE);
   const ntaTimerRef = useRef<number | null>(null);
   const prefersReduced = useReducedMotion();
   const { scrollY } = useScroll();
+  const daysLeft = computeDaysLeft(examDate);
+  const formattedExamDate = formatExamDate(examDate);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [activeTab]);
 
   useEffect(() => {
     return () => {
@@ -95,9 +126,16 @@ export const GetStartedPage: React.FC<GetStartedPageProps> = ({ onOpenJeeMain })
 
   return (
     <div className="gs-viewport">
-      <main className="gs-phone-shell" aria-label="Get Started Design Shell">
-        {/* Sticky Top Header (transparent over hero at top -> light magenta + center pill on scroll) */}
-        <header className="gs-sticky-header" aria-hidden="true">
+      <main
+        className={`gs-phone-shell ${activeTab === 'play' ? 'gs-phone-shell--reels' : ''}`}
+        aria-label="Get Started Design Shell"
+      >
+        {activeTab === 'play' ? (
+          <MuxVideoSection onBack={() => setActiveTab('home')} />
+        ) : (
+          <>
+            {/* Sticky Top Header (transparent over hero at top -> light magenta + center pill on scroll) */}
+            <header className="gs-sticky-header" aria-hidden="true">
           <motion.div
             className="gs-sticky-backdrop"
             style={{ opacity: stickyBgOpacity }}
@@ -210,102 +248,171 @@ export const GetStartedPage: React.FC<GetStartedPageProps> = ({ onOpenJeeMain })
         <section className="gs-sheet">
           {/* Asymmetric 2-Column Bento Grid: 1 big left square + 2 horizontal right */}
           <div className="gs-bento-grid">
-            <div className="gs-bento-col gs-bento-col--left">
-              <div className="gs-card gs-card--featured" />
-            </div>
+                <div className="gs-bento-col gs-bento-col--left">
+                  <div className="gs-card gs-card--countdown">
+                    <div className="gs-countdown-head">
+                      <div className="gs-countdown-title-row">
+                        <img
+                          src="/exam-logos/nta-gov.png"
+                          alt="NTA"
+                          className="gs-countdown-emblem"
+                        />
+                        <span className="gs-countdown-title">JEE Main 2027</span>
+                      </div>
 
-            <div className="gs-bento-col gs-bento-col--right">
-              <a
-                href="/jee-main"
-                aria-label="Open JEE Main"
-                className={`gs-card gs-card--nta ${ntaFilled ? 'gs-card--nta--filled' : ''}`}
-                onClick={handleNtaCardClick}
-              >
-                <span className="gs-card-nta-title">JEE MAIN</span>
-                <img
-                  src="/exam-logos/nta-gov.png"
-                  alt="NTA"
-                  className="gs-card-corner-logo"
-                />
-              </a>
-              <div className="gs-card gs-card--courses">
-                <span className="gs-card-courses-title">Learn</span>
-                <img
-                  src="/feature-art/courses-cap-book.png"
-                  alt="Learn"
-                  className="gs-card-courses-art"
-                />
+                      <label className="gs-countdown-date-wrap">
+                        <span className="gs-countdown-date-text">{formattedExamDate}</span>
+                        <EditSquareIcon size={12} className="gs-countdown-edit-icon" />
+                        <input
+                          type="date"
+                          value={examDate}
+                          onChange={(e) => {
+                            if (e.target.value) setExamDate(e.target.value);
+                          }}
+                          className="gs-countdown-date-input"
+                          aria-label="Edit target exam date"
+                        />
+                      </label>
+                    </div>
+
+                    <div className="gs-countdown-box">
+                      <span className="gs-countdown-days">{daysLeft}</span>
+                      <span className="gs-countdown-label">
+                        Days
+                        <br />
+                        Left
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="gs-bento-col gs-bento-col--right">
+                  <a
+                    href="/jee-main"
+                    aria-label="Open JEE Main"
+                    className={`gs-card gs-card--nta ${ntaFilled ? 'gs-card--nta--filled' : ''}`}
+                    onClick={handleNtaCardClick}
+                  >
+                    <div className="gs-card-nta-copy">
+                      <span className="gs-card-nta-title">JEE MAIN</span>
+                      <span className="gs-card-nta-sub">Practice</span>
+                    </div>
+                    <img
+                      src="/exam-logos/nta-gov.png"
+                      alt="NTA"
+                      className="gs-card-corner-logo"
+                    />
+                  </a>
+                  <div className="gs-card gs-card--courses">
+                    <span className="gs-card-courses-title">Learn</span>
+                    <img
+                      src="/feature-art/courses-cap-book.png"
+                      alt="Learn"
+                      className="gs-card-courses-art"
+                    />
+                  </div>
+                </div>
               </div>
-            </div>
-          </div>
 
-          {/* Horizontal Quick Tile Strip */}
-          <div className="gs-tile-strip">
-            <div className="gs-tile-slot">
-              <div className="gs-tile-box" />
-            </div>
-            <div className="gs-tile-slot">
-              <div className="gs-tile-box gs-tile-box--circle" />
-            </div>
-            <div className="gs-tile-slot">
-              <div className="gs-tile-box" />
-            </div>
-            <div className="gs-tile-slot">
-              <div className="gs-tile-box" />
-            </div>
-            <div className="gs-tile-slot">
-              <div className="gs-tile-box" />
-            </div>
-          </div>
+              {/* Horizontal Quick Tile Strip */}
+              <div className="gs-tile-strip">
+                <div className="gs-tile-slot">
+                  <div className="gs-tile-box">
+                    <img
+                      src="/feature-art/study-group.png"
+                      alt="Friend Mock"
+                      className="gs-tile-icon"
+                    />
+                  </div>
+                  <span className="gs-tile-label">Friend Mock</span>
+                </div>
+                <div className="gs-tile-slot">
+                  <div className="gs-tile-box gs-tile-box--circle">
+                    <img
+                      src="/feature-art/news.png"
+                      alt="News"
+                      className="gs-tile-icon"
+                    />
+                  </div>
+                  <span className="gs-tile-label">News</span>
+                </div>
+                <div className="gs-tile-slot">
+                  <div className="gs-tile-box">
+                    <img
+                      src="/feature-art/trends.png"
+                      alt="Trends"
+                      className="gs-tile-icon"
+                    />
+                  </div>
+                  <span className="gs-tile-label">Trends</span>
+                </div>
+                <div className="gs-tile-slot">
+                  <div className="gs-tile-box">
+                    <img
+                      src="/feature-art/flash-cards.png"
+                      alt="Flash Cards"
+                      className="gs-tile-icon"
+                    />
+                  </div>
+                  <span className="gs-tile-label">Flash Cards</span>
+                </div>
+                <div className="gs-tile-slot">
+                  <div className="gs-tile-box">
+                    <img
+                      src="/feature-art/todo.png"
+                      alt="To Do"
+                      className="gs-tile-icon"
+                    />
+                  </div>
+                  <span className="gs-tile-label">To Do</span>
+                </div>
+              </div>
 
           {/* JEE Lesson Trends Lilac Module */}
           <JeeLessonTrendsCard />
         </section>
+          </>
+        )}
 
-        {/* Floating Bottom Pill Dock & Action Orb */}
-        <div className="gs-bottom-dock-wrap">
-          <nav className="gs-bottom-dock" aria-label="App Navigation">
-            {DOCK_ITEMS.map(({ id, label, Icon }) => {
-              const isActive = activeTab === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  aria-label={label}
-                  aria-current={isActive ? 'page' : undefined}
-                  className={`gs-dock-slot ${isActive ? 'gs-dock-slot--active' : ''}`}
-                  onClick={() => setActiveTab(id)}
-                >
-                  {isActive && (
-                    <motion.span
-                      layoutId="gs-dock-liquid-pill"
-                      className="gs-dock-liquid-pill"
-                      transition={prefersReduced ? { duration: 0.1 } : DOCK_LIQUID_SPRING}
-                    />
-                  )}
-                  <motion.span
-                    className="gs-dock-icon"
-                    animate={{ scale: isActive ? 1.08 : 1 }}
-                    whileTap={prefersReduced ? undefined : { scale: 0.88 }}
-                    transition={{ type: 'spring', stiffness: 500, damping: 24 }}
+        {/* Floating Bottom Pill Dock & Action Orb (hidden inside full-screen Play Reels) */}
+        {activeTab !== 'play' && (
+          <div className="gs-bottom-dock-wrap">
+            <nav className="gs-bottom-dock" aria-label="App Navigation">
+              {DOCK_ITEMS.map(({ id, label, Icon }) => {
+                const isActive = activeTab === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-label={label}
+                    aria-current={isActive ? 'page' : undefined}
+                    className={`gs-dock-slot ${isActive ? 'gs-dock-slot--active' : ''}`}
+                    onClick={() => setActiveTab(id)}
                   >
-                    <Icon size={22} />
-                  </motion.span>
-                </button>
-              );
-            })}
-          </nav>
-          <motion.button
-            type="button"
-            aria-label="Quick Action"
-            className="gs-bottom-orb"
-            whileHover={prefersReduced ? undefined : { scale: 1.04 }}
-            whileTap={prefersReduced ? undefined : { scale: 0.92 }}
-            transition={{ type: 'spring', stiffness: 450, damping: 22 }}
-          >
-            <div className="gs-bottom-orb-core" />
-          </motion.button>
-        </div>
+                    <motion.span
+                      className="gs-dock-icon"
+                      animate={{ scale: isActive ? 1.1 : 1 }}
+                      whileTap={prefersReduced ? undefined : { scale: 0.88 }}
+                      transition={{ type: 'spring', stiffness: 500, damping: 24 }}
+                    >
+                      <Icon size={22} />
+                    </motion.span>
+                  </button>
+                );
+              })}
+            </nav>
+            <motion.button
+              type="button"
+              aria-label="Quick Action"
+              className="gs-bottom-orb"
+              whileHover={prefersReduced ? undefined : { scale: 1.04 }}
+              whileTap={prefersReduced ? undefined : { scale: 0.92 }}
+              transition={{ type: 'spring', stiffness: 450, damping: 22 }}
+            >
+              <div className="gs-bottom-orb-core" />
+            </motion.button>
+          </div>
+        )}
       </main>
     </div>
   );

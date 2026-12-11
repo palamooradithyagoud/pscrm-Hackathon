@@ -1,0 +1,1 @@
+"""RankUp FastAPI backend package."""
