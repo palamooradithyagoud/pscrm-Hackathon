@@ -1,6 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import MuxPlayer from '@mux/mux-player-react';
-import { fetchMuxConfig } from '../../api/muxApi';
 import {
   CheckAnswerResponse,
   FailureTag,
@@ -9,13 +7,27 @@ import {
 import { PracticeAttemptRecord } from './JeeMainHubOverview';
 import { MathText } from './MathText';
 
-function extractMuxPlaybackId(urlOrId: string): string | null {
+function toYouTubeEmbedUrl(urlOrId: string): string | null {
   const trimmed = urlOrId.trim();
   if (!trimmed) return null;
-  const muxMatch = trimmed.match(/stream\.mux\.com\/([a-zA-Z0-9_-]+)/);
-  if (muxMatch?.[1]) return muxMatch[1];
-  if (!/^https?:\/\//i.test(trimmed) && /^[a-zA-Z0-9_-]{12,}$/.test(trimmed)) {
-    return trimmed;
+
+  const embedMatch = trimmed.match(/youtube(?:-nocookie)?\.com\/embed\/([a-zA-Z0-9_-]{6,})/);
+  if (embedMatch?.[1]) {
+    return `https://www.youtube.com/embed/${embedMatch[1]}?rel=0`;
+  }
+
+  const watchMatch = trimmed.match(/[?&]v=([a-zA-Z0-9_-]{6,})/);
+  if (watchMatch?.[1]) {
+    return `https://www.youtube.com/embed/${watchMatch[1]}?rel=0`;
+  }
+
+  const shortMatch = trimmed.match(/(?:youtu\.be\/|youtube\.com\/shorts\/)([a-zA-Z0-9_-]{6,})/);
+  if (shortMatch?.[1]) {
+    return `https://www.youtube.com/embed/${shortMatch[1]}?rel=0`;
+  }
+
+  if (!/^https?:\/\//i.test(trimmed) && /^[a-zA-Z0-9_-]{11}$/.test(trimmed)) {
+    return `https://www.youtube.com/embed/${trimmed}?rel=0`;
   }
   return null;
 }
@@ -88,7 +100,6 @@ export const JeeQuestionSolverView: React.FC<JeeQuestionSolverViewProps> = ({
   const [revealAnswer, setRevealAnswer] = useState(false);
   const [videoPromptDismissed, setVideoPromptDismissed] = useState(false);
   const [videoModalOpen, setVideoModalOpen] = useState(false);
-  const [muxEnvKey, setMuxEnvKey] = useState<string>('');
 
   useEffect(() => {
     setSecondsElapsed(0);
@@ -109,17 +120,6 @@ export const JeeQuestionSolverView: React.FC<JeeQuestionSolverViewProps> = ({
       setVideoModalOpen(false);
     }
   }, [res]);
-
-  useEffect(() => {
-    if (!videoModalOpen || muxEnvKey) return;
-    fetchMuxConfig()
-      .then((cfg) => {
-        if (cfg.envKey) setMuxEnvKey(cfg.envKey);
-      })
-      .catch(() => {
-        // optional telemetry key
-      });
-  }, [videoModalOpen, muxEnvKey]);
 
   const opts =
     q.question_type === 'MCQ'
@@ -502,16 +502,16 @@ export const JeeQuestionSolverView: React.FC<JeeQuestionSolverViewProps> = ({
 
             {res?.video_solution_url ? (
               (() => {
-                const playbackId = extractMuxPlaybackId(res.video_solution_url);
-                if (playbackId) {
+                const ytEmbedUrl = toYouTubeEmbedUrl(res.video_solution_url);
+                if (ytEmbedUrl) {
                   return (
                     <div className="jm-sol-video-frame">
-                      <MuxPlayer
-                        playbackId={playbackId}
-                        envKey={muxEnvKey || undefined}
-                        streamType="on-demand"
-                        autoPlay
-                        style={{ width: '100%', aspectRatio: '16 / 9', display: 'block' }}
+                      <iframe
+                        src={ytEmbedUrl}
+                        title={`${chapterTitle} Q${questionNumber} Video Solution`}
+                        className="jm-sol-yt-iframe"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowFullScreen
                       />
                     </div>
                   );

@@ -2428,9 +2428,9 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  border: 1.5px dashed rgba(230, 0, 126, 0.55);
-  background: #fdf2f7;
-  color: #e6007e;
+  border: 1.5px dashed rgba(239, 68, 68, 0.6);
+  background: #fef2f2;
+  color: #dc2626;
   border-radius: 999px;
   padding: 4px 12px;
   font-size: 12px;
@@ -2909,10 +2909,12 @@
   background: #171717;
 }
 
-.jm-sol-native-video {
+.jm-sol-native-video,
+.jm-sol-yt-iframe {
   width: 100%;
   display: block;
   aspect-ratio: 16 / 9;
+  border: none;
 }
 
 .jm-sol-video-empty {
