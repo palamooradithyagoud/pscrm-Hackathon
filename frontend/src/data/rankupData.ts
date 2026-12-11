@@ -83,7 +83,6 @@ export const HERO_DATA = {
   openHighlight: {
     title: 'Learn and Practice on Your Own',
     subtitle: 'Practice topic-by-topic with smart adaptive tests at your own pace.',
-    chipLabel: 'Self-paced',
     examLogos: [
       { name: 'JEE Main', logoUrl: '/exam-logos/nta-gov.png' },
       { name: 'JEE Advanced', logoUrl: '/exam-logos/jee-advanced-emblem.png' },

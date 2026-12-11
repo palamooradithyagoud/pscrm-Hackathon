@@ -1,17 +1,64 @@
-import React from 'react';
-import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  motion,
+  MotionValue,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+  useTransform,
+} from 'framer-motion';
 import { HERO_DATA, TRUSTED_BY_DATA } from '../../data/rankupData';
 import { MinusIcon, PlusIcon } from '../ui/Icons';
 import {
   BlurCharacters,
   BlurWords,
-  Chip,
   Eyebrow,
   LEROVA_EASE,
   RollButton,
 } from '../ui/MotionPrimitives';
 
+interface FlyingExamBadgeProps {
+  exam: { name: string; logoUrl: string };
+  index: number;
+  progress: MotionValue<number>;
+  travel: { x: number; y: number };
+  prefersReduced: boolean | null;
+}
+
+const FlyingExamBadge: React.FC<FlyingExamBadgeProps> = ({
+  exam,
+  index,
+  progress,
+  travel,
+  prefersReduced,
+}) => {
+  const start = index * 0.05;
+  const land = 0.7 + index * 0.04;
+  const end = 0.88 + index * 0.03;
+  const laneX = travel.x + index * 34;
+
+  const y = useTransform(progress, [start, land, 1], [0, travel.y, travel.y]);
+  const x = useTransform(progress, [start, land, end], [0, laneX, laneX - 110]);
+  const scale = useTransform(progress, [start, land, end], [1, 1.15, 1.04]);
+  const opacity = useTransform(progress, [0, land, end], [1, 1, 0]);
+
+  return (
+    <motion.div
+      className="highlight-avatar"
+      title={exam.name}
+      style={prefersReduced ? undefined : { x, y, scale, opacity }}
+    >
+      <img src={exam.logoUrl} alt={exam.name} loading="eager" decoding="sync" />
+    </motion.div>
+  );
+};
+
 export const HeroSection: React.FC = () => {
+  const sectionRef = useRef<HTMLElement>(null);
+  const sourceRowRef = useRef<HTMLDivElement>(null);
+  const tickerMaskRef = useRef<HTMLDivElement>(null);
+  const [travel, setTravel] = useState({ x: 260, y: 215 });
+
   const prefersReduced = useReducedMotion();
   const { scrollY } = useScroll();
   const photoY = useTransform(scrollY, [0, 900], [0, 80]);
@@ -19,22 +66,54 @@ export const HeroSection: React.FC = () => {
   const headlineY = useTransform(scrollY, [0, 700], [0, -70]);
   const headlineOpacity = useTransform(scrollY, [160, 680], [1, 0]);
 
+  const measureTravel = useCallback(() => {
+    const sourceEl = sourceRowRef.current;
+    const tickerEl = tickerMaskRef.current;
+    if (!sourceEl || !tickerEl) return;
+    const sRect = sourceEl.getBoundingClientRect();
+    const tRect = tickerEl.getBoundingClientRect();
+    const dy = tRect.top + tRect.height / 2 - (sRect.top + sRect.height / 2);
+    const targetStreamLeft = tRect.left + Math.min(tRect.width * 0.28, 360);
+    const dx = Math.max(24, targetStreamLeft - sRect.left);
+    setTravel({ x: Math.round(dx), y: Math.round(dy) });
+  }, []);
+
+  useEffect(() => {
+    measureTravel();
+    const raf = requestAnimationFrame(measureTravel);
+    const settledTimer = window.setTimeout(measureTravel, 1650);
+    const ro = new ResizeObserver(measureTravel);
+    if (sectionRef.current) ro.observe(sectionRef.current);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      window.clearTimeout(settledTimer);
+      ro.disconnect();
+    };
+  }, [measureTravel]);
+
+  const travelEnd = Math.max(260, Math.round(travel.y * 1.18));
+  const rawFlight = useTransform(scrollY, [12, travelEnd], [0, 1]);
+  const smoothFlight = useSpring(rawFlight, { stiffness: 120, damping: 24, mass: 0.65 });
+
   return (
-    <section id="top" className="section-container hero-section">
+    <section ref={sectionRef} id="top" className="section-container hero-section">
       {/* Main Hero Panel */}
       <div className="hero-panel">
-        <motion.div
-          className="hero-photo-wrap"
-          style={prefersReduced ? undefined : { y: photoY, scale: photoScale }}
-        >
-          <img
-            src={HERO_DATA.photoUrl}
-            alt="Learner studying in sunlit workspace"
-            className="hero-photo"
-          />
-        </motion.div>
-        <div className="hero-shade" />
-        <div className="hero-shade-bottom" />
+        <div className="hero-bg-layer">
+          <motion.div
+            className="hero-photo-wrap"
+            style={prefersReduced ? undefined : { y: photoY, scale: photoScale }}
+          >
+            <img
+              src={HERO_DATA.photoUrl}
+              alt="Learner studying in sunlit workspace"
+              className="hero-photo"
+            />
+          </motion.div>
+          <div className="hero-shade" />
+          <div className="hero-shade-bottom" />
+        </div>
 
         {/* Headline */}
         <motion.div
@@ -96,6 +175,7 @@ export const HeroSection: React.FC = () => {
               initial={prefersReduced ? false : { opacity: 0.001, y: 40 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.7, duration: 0.9, ease: LEROVA_EASE }}
+              onAnimationComplete={measureTravel}
             >
               <div className="highlight-head">
                 <p
@@ -112,14 +192,18 @@ export const HeroSection: React.FC = () => {
               </p>
 
               <div className="highlight-learners">
-                <div className="highlight-avatars">
-                  {HERO_DATA.openHighlight.examLogos.map((exam) => (
-                    <div key={exam.name} className="highlight-avatar" title={exam.name}>
-                      <img src={exam.logoUrl} alt={exam.name} loading="eager" decoding="sync" />
-                    </div>
+                <div ref={sourceRowRef} className="highlight-avatars">
+                  {HERO_DATA.openHighlight.examLogos.map((exam, idx) => (
+                    <FlyingExamBadge
+                      key={exam.name}
+                      exam={exam}
+                      index={idx}
+                      progress={smoothFlight}
+                      travel={travel}
+                      prefersReduced={prefersReduced}
+                    />
                   ))}
                 </div>
-                <Chip label={HERO_DATA.openHighlight.chipLabel} variant="fog" />
               </div>
             </motion.div>
 
@@ -152,7 +236,7 @@ export const HeroSection: React.FC = () => {
           <p className="preset-body-sm">{TRUSTED_BY_DATA.subtitle}</p>
         </div>
 
-        <div className="logo-ticker-mask">
+        <div ref={tickerMaskRef} className="logo-ticker-mask">
           <motion.div
             className="logo-ticker-track"
             animate={prefersReduced ? undefined : { x: ['0%', '-50%'] }}
