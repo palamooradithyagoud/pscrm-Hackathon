@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { CategoriesSection } from './components/sections/CategoriesSection';
 import { CoursesSection } from './components/sections/CoursesSection';
 import { ClosingCtaSection, NewsletterSection } from './components/sections/CtaAndNewsletter';
@@ -7,24 +7,53 @@ import { FaqSection } from './components/sections/FaqSection';
 import { Footer } from './components/layout/Footer';
 import { HeroSection } from './components/sections/HeroSection';
 import { HowItWorksSection } from './components/sections/HowItWorksSection';
-import { InstructorsSection } from './components/sections/InstructorsSection';
 import { Navbar } from './components/layout/Navbar';
 import { PreviewModal } from './components/ui/PreviewModal';
-import { ResourcesSection } from './components/sections/ResourcesSection';
 import { TestimonialsSection } from './components/sections/TestimonialsSection';
 import { WhySection } from './components/sections/WhySection';
-import { ArticleItem, CourseItem } from './data/rankupData';
+import { CourseItem } from './data/rankupData';
+import { GetStartedPage } from './pages/GetStartedPage';
+
+const GET_STARTED_PATH = '/get-started';
+const DEFAULT_TITLE = 'RankUp — India’s First Personalized Practicing Platform';
+
+const normalizePath = (pathname: string) => pathname.replace(/\/+$/, '') || '/';
 
 export function App() {
-  const [preview, setPreview] = useState<
-    | { kind: 'course'; item: CourseItem }
-    | { kind: 'article'; item: ArticleItem }
-    | null
-  >(null);
+  const [path, setPath] = useState(() => normalizePath(window.location.pathname));
+  const [preview, setPreview] = useState<{ kind: 'course'; item: CourseItem } | null>(null);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      setPreview(null);
+      setPath(normalizePath(window.location.pathname));
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  useEffect(() => {
+    document.title = path === GET_STARTED_PATH ? 'Get Started — RankUp' : DEFAULT_TITLE;
+  }, [path]);
+
+  const navigateTo = useCallback((nextPath: string) => {
+    const normalized = normalizePath(nextPath);
+    if (normalized !== normalizePath(window.location.pathname)) {
+      window.history.pushState({}, '', normalized);
+    }
+    setPreview(null);
+    setPath(normalized);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, []);
+
+  if (path === GET_STARTED_PATH) {
+    return <GetStartedPage />;
+  }
 
   return (
     <div className="page-shell">
-      <Navbar />
+      <Navbar onGetStarted={() => navigateTo(GET_STARTED_PATH)} />
 
       <main className="page-column">
         <HeroSection />
@@ -33,9 +62,7 @@ export function App() {
         <CoursesSection onSelectCourse={(item) => setPreview({ kind: 'course', item })} />
         <HowItWorksSection />
         <ExperienceSection />
-        <InstructorsSection />
         <TestimonialsSection />
-        <ResourcesSection onSelectArticle={(item) => setPreview({ kind: 'article', item })} />
         <FaqSection />
         <ClosingCtaSection />
         <NewsletterSection />

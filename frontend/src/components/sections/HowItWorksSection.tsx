@@ -9,6 +9,10 @@ import {
 
 export const HowItWorksSection: React.FC = () => {
   const [selectedPath, setSelectedPath] = useState(0);
+  const [activeLessonIdx, setActiveLessonIdx] = useState(1);
+  const currentLessons =
+    HOW_IT_WORKS_DATA.step2.lessonsBySubject[selectedPath] ??
+    HOW_IT_WORKS_DATA.step2.lessonsBySubject[0];
 
   return (
     <section id="how-it-works" className="section-container section-container--fog how-section">
@@ -48,7 +52,10 @@ export const HowItWorksSection: React.FC = () => {
                     <button
                       key={opt}
                       type="button"
-                      onClick={() => setSelectedPath(idx)}
+                      onClick={() => {
+                        setSelectedPath(idx);
+                        setActiveLessonIdx(1);
+                      }}
                       className={`step1-option ${selectedPath === idx ? 'step1-option--active' : ''}`}
                     >
                       <span className="step1-dot" />
@@ -85,52 +92,57 @@ export const HowItWorksSection: React.FC = () => {
             <div className="step-col">
               <div className="step-canvas step-canvas--2">
                 <div className="step2-lessons">
-                  {HOW_IT_WORKS_DATA.step2.lessons.map((lesson) => (
-                    <div
-                      key={lesson.title}
-                      className={`step2-lesson ${lesson.active ? 'step2-lesson--active' : ''}`}
-                    >
-                      <div className="step2-icon">
-                        <LightningIcon size={13} color="#ffffff" />
-                      </div>
-
-                      <div style={{ flex: '1 0 0px', display: 'flex', flexDirection: 'column', gap: 2 }}>
-                        <p
-                          style={{
-                            fontSize: '11.5px',
-                            fontWeight: 500,
-                            letterSpacing: '-0.01em',
-                            lineHeight: '1.3em',
-                            color: 'var(--token-ink)',
-                          }}
-                        >
-                          {lesson.title}
-                        </p>
-                        <p
-                          style={{
-                            fontSize: '10px',
-                            fontWeight: 400,
-                            letterSpacing: '-0.01em',
-                            lineHeight: '1.3em',
-                            color: 'var(--token-muted-light)',
-                          }}
-                        >
-                          {lesson.meta}
-                        </p>
-                      </div>
-
-                      <span
-                        style={{
-                          fontSize: '17px',
-                          fontWeight: 500,
-                          letterSpacing: '-0.03em',
-                          color: lesson.active ? 'var(--token-ink)' : 'var(--token-muted-slate)',
-                        }}
+                  {currentLessons.map((lesson, idx) => {
+                    const isActive = activeLessonIdx === idx;
+                    return (
+                      <button
+                        key={lesson.title}
+                        type="button"
+                        onClick={() => setActiveLessonIdx(idx)}
+                        className={`step2-lesson ${isActive ? 'step2-lesson--active' : ''}`}
                       >
-                        {lesson.status}
-                      </span>
-                    </div>
-                  ))}
+                        <div className="step2-icon">
+                          <LightningIcon size={13} color="#ffffff" />
+                        </div>
+
+                        <div style={{ flex: '1 0 0px', display: 'flex', flexDirection: 'column', gap: 2, textAlign: 'left' }}>
+                          <p
+                            style={{
+                              fontSize: '11.5px',
+                              fontWeight: 500,
+                              letterSpacing: '-0.01em',
+                              lineHeight: '1.3em',
+                              color: 'var(--token-ink)',
+                            }}
+                          >
+                            {lesson.title}
+                          </p>
+                          <p
+                            style={{
+                              fontSize: '10px',
+                              fontWeight: 400,
+                              letterSpacing: '-0.01em',
+                              lineHeight: '1.3em',
+                              color: 'var(--token-muted-light)',
+                            }}
+                          >
+                            {lesson.meta}
+                          </p>
+                        </div>
+
+                        <span
+                          style={{
+                            fontSize: '17px',
+                            fontWeight: 500,
+                            letterSpacing: '-0.03em',
+                            color: isActive ? 'var(--token-ink)' : 'var(--token-muted-slate)',
+                          }}
+                        >
+                          {lesson.status}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
