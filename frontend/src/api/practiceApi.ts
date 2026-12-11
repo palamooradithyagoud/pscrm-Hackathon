@@ -6,6 +6,8 @@ export interface TopicOption {
 export interface ChapterNode {
   chapter: string;
   count: number;
+  year_counts?: Record<string, number>;
+  year_avg_per_shift?: Record<string, number>;
   topics: TopicOption[];
 }
 

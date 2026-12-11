@@ -143,6 +143,35 @@ async def get_practice_filters(
         ORDER BY q.subject ASC, q.chapter ASC, q.topic ASC
         """
     )
+    year_sql = text(
+        f"""
+        SELECT q.subject, q.chapter, q.year, COUNT(*)::int AS cnt
+        FROM questions q
+        {where_sql}
+        GROUP BY q.subject, q.chapter, q.year
+        """
+    )
+    shift_clauses, shift_params = _build_question_where(
+        exam=exam,
+        subject=subject,
+        chapter=None,
+        topic=None,
+        year=year,
+        shift=None,
+        difficulty=None,
+        question_type=None,
+        attempt_status="all",
+        user_id=None,
+    )
+    shift_where_sql = f"WHERE {' AND '.join(shift_clauses)}" if shift_clauses else ""
+    shift_sql = text(
+        f"""
+        SELECT q.subject, q.year, COUNT(DISTINCT NULLIF(TRIM(q.shift), ''))::int AS n_shifts
+        FROM questions q
+        {shift_where_sql}
+        GROUP BY q.subject, q.year
+        """
+    )
     meta_sql = text(
         f"""
         SELECT
@@ -156,12 +185,16 @@ async def get_practice_filters(
     )
 
     tree_rows = (await db.execute(tree_sql, params)).mappings().all()
+    year_rows = (await db.execute(year_sql, params)).mappings().all()
+    shift_rows = (await db.execute(shift_sql, shift_params)).mappings().all()
     meta_row = (await db.execute(meta_sql, params)).mappings().one()
 
     # Build Subject -> Chapter -> Topic hierarchy
     subject_totals: dict[str, int] = defaultdict(int)
     chapter_totals: dict[tuple[str, str], int] = defaultdict(int)
     topics_by_chapter: dict[tuple[str, str], list[TopicOption]] = defaultdict(list)
+    year_counts_by_chapter: dict[tuple[str, str], dict[int, int]] = defaultdict(dict)
+    shifts_by_subject_year: dict[tuple[str, int], int] = {}
 
     for row in tree_rows:
         subj = row["subject"]
@@ -172,6 +205,23 @@ async def get_practice_filters(
         chapter_totals[(subj, chap)] += cnt
         topics_by_chapter[(subj, chap)].append(TopicOption(topic=top, count=cnt))
 
+    for srow in shift_rows:
+        yr = srow["year"]
+        if yr is not None and srow["n_shifts"] > 0:
+            shifts_by_subject_year[(srow["subject"], int(yr))] = srow["n_shifts"]
+
+    for yrow in year_rows:
+        yr = yrow["year"]
+        if yr is not None:
+            year_counts_by_chapter[(yrow["subject"], yrow["chapter"])][int(yr)] = yrow["cnt"]
+
+    year_avg_by_chapter: dict[tuple[str, str], dict[int, float]] = defaultdict(dict)
+    for (subj, chap), counts_map in year_counts_by_chapter.items():
+        for yr, cnt in counts_map.items():
+            n_shifts = shifts_by_subject_year.get((subj, yr), 0)
+            if n_shifts > 0:
+                year_avg_by_chapter[(subj, chap)][yr] = round(cnt / n_shifts, 1)
+
     subjects_out: list[SubjectNode] = []
     for subj in sorted(subject_totals.keys()):
         chapters_for_subj = [c for (s, c) in sorted(chapter_totals.keys()) if s == subj]
@@ -179,6 +229,8 @@ async def get_practice_filters(
             ChapterNode(
                 chapter=chap,
                 count=chapter_totals[(subj, chap)],
+                year_counts=year_counts_by_chapter[(subj, chap)],
+                year_avg_per_shift=year_avg_by_chapter[(subj, chap)],
                 topics=topics_by_chapter[(subj, chap)],
             )
             for chap in chapters_for_subj

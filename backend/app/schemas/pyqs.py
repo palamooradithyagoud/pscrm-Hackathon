@@ -16,6 +16,8 @@ class TopicOption(BaseModel):
 class ChapterNode(BaseModel):
     chapter: str
     count: int
+    year_counts: dict[int, int] = Field(default_factory=dict)
+    year_avg_per_shift: dict[int, float] = Field(default_factory=dict)
     topics: list[TopicOption]
 
 

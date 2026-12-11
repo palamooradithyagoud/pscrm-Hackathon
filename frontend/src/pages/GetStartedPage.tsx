@@ -19,33 +19,16 @@ import {
 } from '../components/ui/Icons';
 import { JeeLessonTrendsCard } from '../components/ui/JeeLessonTrendsCard';
 import { MuxVideoSection } from '../components/ui/MuxVideoSection';
+import {
+  computeDaysLeft,
+  formatExamDate,
+  loadSavedExamDate,
+  saveExamDate,
+} from '../utils/examCountdown';
 import '../styles/getStartedDesign.css';
 
 // .gs-hero (380px) - .gs-sheet overlap (24px) - .gs-sticky-header height (84px) = 272px
 const HEADER_COLLAPSE_Y = 272;
-const DEFAULT_EXAM_DATE = '2027-01-20';
-const MS_PER_DAY = 86_400_000;
-
-const computeDaysLeft = (isoDate: string): number => {
-  const [y, m, d] = isoDate.split('-').map(Number);
-  if (!y || !m || !d) return 0;
-  const now = new Date();
-  const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-  const targetUtc = Date.UTC(y, m - 1, d);
-  return Math.max(0, Math.round((targetUtc - todayUtc) / MS_PER_DAY));
-};
-
-const formatExamDate = (isoDate: string): string => {
-  const [y, m, d] = isoDate.split('-').map(Number);
-  if (!y || !m || !d) return isoDate;
-  const date = new Date(Date.UTC(y, m - 1, d));
-  return date.toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
-};
 
 type DockTab = 'home' | 'play' | 'doubts' | 'mock';
 
@@ -74,7 +57,7 @@ export const GetStartedPage: React.FC<GetStartedPageProps> = ({ onOpenJeeMain, o
   const [activeTab, setActiveTab] = useState<DockTab>('home');
   const [showStickyPill, setShowStickyPill] = useState(false);
   const [ntaFilled, setNtaFilled] = useState(false);
-  const [examDate, setExamDate] = useState(DEFAULT_EXAM_DATE);
+  const [examDate, setExamDate] = useState(loadSavedExamDate);
   const ntaTimerRef = useRef<number | null>(null);
   const prefersReduced = useReducedMotion();
   const { scrollY } = useScroll();
@@ -268,7 +251,10 @@ export const GetStartedPage: React.FC<GetStartedPageProps> = ({ onOpenJeeMain, o
                           type="date"
                           value={examDate}
                           onChange={(e) => {
-                            if (e.target.value) setExamDate(e.target.value);
+                            if (e.target.value) {
+                              setExamDate(e.target.value);
+                              saveExamDate(e.target.value);
+                            }
                           }}
                           className="gs-countdown-date-input"
                           aria-label="Edit target exam date"
