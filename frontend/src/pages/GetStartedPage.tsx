@@ -51,7 +51,7 @@ type DockTab = 'home' | 'play' | 'doubts' | 'mock';
 
 const DOCK_ITEMS: Array<{ id: DockTab; label: string; Icon: React.FC<{ size?: number; color?: string }> }> = [
   { id: 'home', label: 'Home', Icon: HomeIcon },
-  { id: 'play', label: 'Play', Icon: PlayButtonIcon },
+  { id: 'play', label: 'Trick Bits', Icon: PlayButtonIcon },
   { id: 'doubts', label: 'Doubts', Icon: DoubtsIcon },
   { id: 'mock', label: 'Mock', Icon: MockIcon },
 ];
@@ -391,12 +391,13 @@ export const GetStartedPage: React.FC<GetStartedPageProps> = ({ onOpenJeeMain })
                   >
                     <motion.span
                       className="gs-dock-icon"
-                      animate={{ scale: isActive ? 1.1 : 1 }}
+                      animate={{ scale: isActive ? 1.08 : 1 }}
                       whileTap={prefersReduced ? undefined : { scale: 0.88 }}
                       transition={{ type: 'spring', stiffness: 500, damping: 24 }}
                     >
-                      <Icon size={22} />
+                      <Icon size={20} />
                     </motion.span>
+                    <span className="gs-dock-label">{label}</span>
                   </button>
                 );
               })}

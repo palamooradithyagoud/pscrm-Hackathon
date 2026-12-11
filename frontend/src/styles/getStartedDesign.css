@@ -989,12 +989,12 @@
 .gs-bottom-dock {
   position: relative;
   flex: 1;
-  height: 62px;
+  height: 64px;
   border-radius: 999px;
-  padding: 5px;
+  padding: 5px 8px;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 4px;
+  gap: 2px;
   overflow: hidden;
   background: linear-gradient(180deg,
       rgba(255, 255, 255, 0.44) 0%,
@@ -1031,8 +1031,10 @@
   border-radius: 999px;
   height: 100%;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 3px;
   color: #4a4a52;
   background: transparent;
   border: 1px solid transparent;
@@ -1055,6 +1057,17 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+
+.gs-dock-label {
+  position: relative;
+  z-index: 2;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: currentColor;
+  white-space: nowrap;
 }
 
 .gs-dock-slot:focus-visible {
