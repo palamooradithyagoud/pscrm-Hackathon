@@ -1,11 +1,1118 @@
-import React from 'react';
-import '../styles/getStartedDesign.css';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  addToDoubtQueue,
+  checkPracticeAnswer,
+  CheckAnswerResponse,
+  DoubtCounts,
+  DoubtFiltersResponse,
+  DoubtItem,
+  DoubtReviewResponse,
+  FailureTag,
+  getDoubtFilters,
+  getDoubtQuestionIds,
+  getDoubts,
+  getPracticeFilters,
+  getPracticeQuestions,
+  PracticeFiltersResponse,
+  QuestionItem,
+  removeDoubt,
+  reviewDoubt,
+} from '../api/practiceApi';
+import { MathText } from '../components/ui/MathText';
+import '../styles/jeeMainPractice.css';
 
-/** Blank destination page opened from the NTA card on /get-started. */
-export const JeeMainPage: React.FC = () => {
+interface JeeMainPageProps {
+  onBack?: () => void;
+  initialTab?: 'practice' | 'doubts';
+}
+
+const PAGE_SIZE = 10;
+const ATTEMPT_STORAGE_KEY = 'pscmr_practice_attempts_v1';
+const FAILURE_TAGS: FailureTag[] = [
+  'Concept Gap',
+  'Formula Forgot',
+  'Calculation / Silly Mistake',
+  'Time Trap',
+];
+
+type AttemptMap = Record<string, { is_correct: boolean; selected_answer: string }>;
+
+function loadLocalAttempts(): AttemptMap {
+  try {
+    return JSON.parse(localStorage.getItem(ATTEMPT_STORAGE_KEY) || '{}') as AttemptMap;
+  } catch {
+    return {};
+  }
+}
+
+export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = 'practice' }) => {
+  const [activeTab, setActiveTab] = useState<'practice' | 'doubts'>(initialTab);
+
+  useEffect(() => {
+    setActiveTab(initialTab);
+  }, [initialTab]);
+
+  // Shared Doubt IDs for badges
+  const [doubtIds, setDoubtIds] = useState<Set<string>>(new Set());
+
+  // Practice state
+  const [pFilters, setPFilters] = useState<PracticeFiltersResponse | null>(null);
+  const [pSubject, setPSubject] = useState('');
+  const [pChapter, setPChapter] = useState('');
+  const [pTopic, setPTopic] = useState('');
+  const [pYear, setPYear] = useState('');
+  const [pDifficulty, setPDifficulty] = useState('');
+  const [pType, setPType] = useState('');
+  const [pAttemptStatus, setPAttemptStatus] = useState('all');
+  const [pOrder, setPOrder] = useState('default');
+  const [pOffset, setPOffset] = useState(0);
+  const [pTotal, setPTotal] = useState(0);
+  const [pOrderApplied, setPOrderApplied] = useState('random');
+  const [pItems, setPItems] = useState<QuestionItem[]>([]);
+  const [pLoading, setPLoading] = useState(false);
+
+  const [attempts, setAttempts] = useState<AttemptMap>(loadLocalAttempts);
+  const [selectedMcq, setSelectedMcq] = useState<Record<string, string>>({});
+  const [numInputs, setNumInputs] = useState<Record<string, string>>({});
+  const [checkResults, setCheckResults] = useState<Record<string, CheckAnswerResponse>>({});
+  const [selectedTags, setSelectedTags] = useState<Record<string, FailureTag>>({});
+
+  // Doubt Queue state
+  const [dFilters, setDFilters] = useState<DoubtFiltersResponse | null>(null);
+  const [dCounts, setDCounts] = useState<DoubtCounts>({
+    total: 0,
+    unresolved: 0,
+    reviewed: 0,
+    cleared: 0,
+    due_today: 0,
+  });
+  const [dSubject, setDSubject] = useState('');
+  const [dChapter, setDChapter] = useState('');
+  const [dTopic, setDTopic] = useState('');
+  const [dYear, setDYear] = useState('');
+  const [dDifficulty, setDDifficulty] = useState('');
+  const [dType, setDType] = useState('');
+  const [dStatus, setDStatus] = useState('all');
+  const [dTag, setDTag] = useState('');
+  const [dOrder, setDOrder] = useState('fifo');
+  const [dOffset, setDOffset] = useState(0);
+  const [dTotal, setDTotal] = useState(0);
+  const [dItems, setDItems] = useState<DoubtItem[]>([]);
+  const [dLoading, setDLoading] = useState(false);
+
+  const [dSelectedMcq, setDSelectedMcq] = useState<Record<string, string>>({});
+  const [dNumInputs, setDNumInputs] = useState<Record<string, string>>({});
+  const [dReviewResults, setDReviewResults] = useState<Record<string, DoubtReviewResponse>>({});
+
+  const refreshDoubtIds = useCallback(async () => {
+    try {
+      const ids = await getDoubtQuestionIds();
+      setDoubtIds(new Set(ids));
+    } catch {
+      // ignore transient errors
+    }
+  }, []);
+
+  useEffect(() => {
+    getPracticeFilters().then(setPFilters).catch(() => undefined);
+    refreshDoubtIds();
+  }, [refreshDoubtIds]);
+
+  const pChapterOptions = useMemo(() => {
+    if (!pFilters) return [];
+    const subjects = pSubject
+      ? pFilters.subjects.filter((s) => s.subject === pSubject)
+      : pFilters.subjects;
+    return subjects.flatMap((s) =>
+      s.chapters.map((c) => ({
+        value: c.chapter,
+        label: pSubject ? `${c.chapter} (${c.count})` : `${s.subject} › ${c.chapter} (${c.count})`,
+        topics: c.topics,
+      })),
+    );
+  }, [pFilters, pSubject]);
+
+  const pTopicOptions = useMemo(() => {
+    if (!pChapter) return [];
+    const match = pChapterOptions.find((c) => c.value === pChapter);
+    return match ? match.topics : [];
+  }, [pChapter, pChapterOptions]);
+
+  const fetchPractice = useCallback(
+    async (offsetVal: number) => {
+      setPLoading(true);
+      try {
+        const params = new URLSearchParams({
+          exam: 'JEE_MAIN',
+          limit: String(PAGE_SIZE),
+          offset: String(offsetVal),
+          order: pOrder,
+        });
+        if (pSubject) params.set('subject', pSubject);
+        if (pChapter) params.set('chapter', pChapter);
+        if (pTopic) params.set('topic', pTopic);
+        if (pYear) params.set('year', pYear);
+        if (pDifficulty) params.set('difficulty', pDifficulty);
+        if (pType) params.set('question_type', pType);
+
+        const attemptIds = Object.keys(attempts);
+        if (pAttemptStatus === 'attempted') {
+          if (attemptIds.length === 0) {
+            setPItems([]);
+            setPTotal(0);
+            setPLoading(false);
+            return;
+          }
+          attemptIds.forEach((id) => params.append('include_ids', id));
+        } else if (pAttemptStatus === 'unattempted') {
+          attemptIds.forEach((id) => params.append('exclude_ids', id));
+        } else if (pAttemptStatus === 'correct') {
+          const ids = attemptIds.filter((id) => attempts[id].is_correct);
+          if (ids.length === 0) {
+            setPItems([]);
+            setPTotal(0);
+            setPLoading(false);
+            return;
+          }
+          ids.forEach((id) => params.append('include_ids', id));
+        } else if (pAttemptStatus === 'wrong') {
+          const ids = attemptIds.filter((id) => !attempts[id].is_correct);
+          if (ids.length === 0) {
+            setPItems([]);
+            setPTotal(0);
+            setPLoading(false);
+            return;
+          }
+          ids.forEach((id) => params.append('include_ids', id));
+        }
+
+        const data = await getPracticeQuestions(params);
+        setPItems(data.items);
+        setPTotal(data.total);
+        setPOrderApplied(data.order_applied);
+      } finally {
+        setPLoading(false);
+      }
+    },
+    [pSubject, pChapter, pTopic, pYear, pDifficulty, pType, pAttemptStatus, pOrder, attempts],
+  );
+
+  useEffect(() => {
+    if (activeTab === 'practice') {
+      fetchPractice(pOffset);
+    }
+  }, [activeTab, pOffset, fetchPractice]);
+
+  const handlePracticeSubmit = async (q: QuestionItem) => {
+    const answer = q.question_type === 'MCQ' ? selectedMcq[q.id] : (numInputs[q.id] || '').trim();
+    if (!answer) return;
+    const res = await checkPracticeAnswer(q.id, answer);
+    setCheckResults((prev) => ({ ...prev, [q.id]: res }));
+    const nextAttempts = {
+      ...attempts,
+      [q.id]: { is_correct: res.is_correct, selected_answer: answer },
+    };
+    setAttempts(nextAttempts);
+    localStorage.setItem(ATTEMPT_STORAGE_KEY, JSON.stringify(nextAttempts));
+  };
+
+  const handleAddDoubt = async (qId: string) => {
+    const tag = selectedTags[qId] || 'Concept Gap';
+    await addToDoubtQueue(qId, tag);
+    setDoubtIds((prev) => new Set(prev).add(qId));
+  };
+
+  // Doubt Queue fetching
+  const loadDoubtMetadata = useCallback(async () => {
+    const res = await getDoubtFilters();
+    setDFilters(res);
+    setDCounts(res.counts);
+  }, []);
+
+  const fetchDoubtsList = useCallback(
+    async (offsetVal: number) => {
+      setDLoading(true);
+      try {
+        const params = new URLSearchParams({
+          exam: 'JEE_MAIN',
+          limit: String(PAGE_SIZE),
+          offset: String(offsetVal),
+          order: dOrder,
+          status: dStatus,
+        });
+        if (dSubject) params.set('subject', dSubject);
+        if (dChapter) params.set('chapter', dChapter);
+        if (dTopic) params.set('topic', dTopic);
+        if (dYear) params.set('year', dYear);
+        if (dDifficulty) params.set('difficulty', dDifficulty);
+        if (dType) params.set('question_type', dType);
+        if (dTag) params.set('failure_tag', dTag);
+
+        const data = await getDoubts(params);
+        setDItems(data.items);
+        setDTotal(data.total);
+        setDCounts(data.counts);
+      } finally {
+        setDLoading(false);
+      }
+    },
+    [dSubject, dChapter, dTopic, dYear, dDifficulty, dType, dStatus, dTag, dOrder],
+  );
+
+  useEffect(() => {
+    if (activeTab === 'doubts') {
+      loadDoubtMetadata();
+      fetchDoubtsList(dOffset);
+    }
+  }, [activeTab, dOffset, loadDoubtMetadata, fetchDoubtsList]);
+
+  const dChapterOptions = useMemo(() => {
+    if (!dFilters) return [];
+    const subjects = dSubject
+      ? dFilters.subjects.filter((s) => s.subject === dSubject)
+      : dFilters.subjects;
+    return subjects.flatMap((s) =>
+      s.chapters.map((c) => ({
+        value: c.chapter,
+        label: dSubject ? `${c.chapter} (${c.count})` : `${s.subject} › ${c.chapter} (${c.count})`,
+        topics: c.topics,
+      })),
+    );
+  }, [dFilters, dSubject]);
+
+  const dTopicOptions = useMemo(() => {
+    if (!dChapter) return [];
+    const match = dChapterOptions.find((c) => c.value === dChapter);
+    return match ? match.topics : [];
+  }, [dChapter, dChapterOptions]);
+
+  const handleDoubtReview = async (d: DoubtItem) => {
+    const answer =
+      d.question_type === 'MCQ' ? dSelectedMcq[d.doubt_id] : (dNumInputs[d.doubt_id] || '').trim();
+    if (!answer) return;
+    const res = await reviewDoubt(d.doubt_id, answer);
+    setDReviewResults((prev) => ({ ...prev, [d.doubt_id]: res }));
+    await loadDoubtMetadata();
+    await fetchDoubtsList(dOffset);
+  };
+
+  const handleRemoveDoubt = async (doubtId: string) => {
+    await removeDoubt(doubtId);
+    await refreshDoubtIds();
+    await loadDoubtMetadata();
+    await fetchDoubtsList(dOffset);
+  };
+
   return (
-    <div className="gs-viewport">
-      <main className="gs-phone-shell gs-phone-shell--blank" aria-label="JEE Main" />
+    <div className="jm-viewport">
+      <header className="jm-header">
+        <div className="jm-header-inner">
+          <div className="jm-brand-group">
+            {onBack && (
+              <button type="button" className="jm-back-btn" onClick={onBack}>
+                ← Back
+              </button>
+            )}
+            <div className="jm-title-wrap">
+              <h1>JEE MAIN Practice</h1>
+              <p>
+                {pFilters ? `${pFilters.total_questions.toLocaleString()} Verified PYQs (2024 – 2026)` : 'Loading PYQs...'}
+              </p>
+            </div>
+          </div>
+
+          <div className="jm-tab-bar" role="tablist" aria-label="JEE Main Sections">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'practice'}
+              className={`jm-tab ${activeTab === 'practice' ? 'jm-tab--active' : ''}`}
+              onClick={() => setActiveTab('practice')}
+            >
+              <span>Practice PYQs</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'doubts'}
+              className={`jm-tab ${activeTab === 'doubts' ? 'jm-tab--active' : ''}`}
+              onClick={() => setActiveTab('doubts')}
+            >
+              <span>Doubt Queue</span>
+              <span className="jm-tab-badge">{doubtIds.size}</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {activeTab === 'practice' ? (
+        <main className="jm-main">
+          <div className="jm-workspace">
+            <aside className="jm-sidebar">
+              <div className="jm-sidebar-head">
+                <h2>Segregate PYQs</h2>
+                <span className="jm-pill">{pOrderApplied}</span>
+              </div>
+
+              <div className="jm-field">
+                <label htmlFor="p-subject">1. Subject</label>
+                <select
+                  id="p-subject"
+                  className="jm-select"
+                  value={pSubject}
+                  onChange={(e) => {
+                    setPSubject(e.target.value);
+                    setPChapter('');
+                    setPTopic('');
+                    setPOffset(0);
+                  }}
+                >
+                  <option value="">All Subjects (Random)</option>
+                  {pFilters?.subjects.map((s) => (
+                    <option key={s.subject} value={s.subject}>
+                      {s.subject} ({s.count})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="jm-field">
+                <label htmlFor="p-chapter">2. Chapter</label>
+                <select
+                  id="p-chapter"
+                  className="jm-select"
+                  value={pChapter}
+                  onChange={(e) => {
+                    setPChapter(e.target.value);
+                    setPTopic('');
+                    setPOffset(0);
+                  }}
+                >
+                  <option value="">All Chapters</option>
+                  {pChapterOptions.map((c) => (
+                    <option key={c.value} value={c.value}>
+                      {c.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="jm-field">
+                <label htmlFor="p-topic">3. Topic</label>
+                <select
+                  id="p-topic"
+                  className="jm-select"
+                  value={pTopic}
+                  onChange={(e) => {
+                    setPTopic(e.target.value);
+                    setPOffset(0);
+                  }}
+                >
+                  <option value="">All Topics</option>
+                  {pTopicOptions.map((t) => (
+                    <option key={t.topic} value={t.topic}>
+                      {t.topic} ({t.count})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="jm-grid-2">
+                <div className="jm-field">
+                  <label htmlFor="p-year">Year</label>
+                  <select
+                    id="p-year"
+                    className="jm-select"
+                    value={pYear}
+                    onChange={(e) => {
+                      setPYear(e.target.value);
+                      setPOffset(0);
+                    }}
+                  >
+                    <option value="">All Years</option>
+                    {pFilters?.years.map((y) => (
+                      <option key={y} value={y}>
+                        {y}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="jm-field">
+                  <label htmlFor="p-diff">Difficulty</label>
+                  <select
+                    id="p-diff"
+                    className="jm-select"
+                    value={pDifficulty}
+                    onChange={(e) => {
+                      setPDifficulty(e.target.value);
+                      setPOffset(0);
+                    }}
+                  >
+                    <option value="">All Levels</option>
+                    {pFilters?.difficulties.map((d) => (
+                      <option key={d} value={d}>
+                        {d}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="jm-grid-2">
+                <div className="jm-field">
+                  <label htmlFor="p-type">Type</label>
+                  <select
+                    id="p-type"
+                    className="jm-select"
+                    value={pType}
+                    onChange={(e) => {
+                      setPType(e.target.value);
+                      setPOffset(0);
+                    }}
+                  >
+                    <option value="">All Types</option>
+                    {pFilters?.question_types.map((t) => (
+                      <option key={t} value={t}>
+                        {t}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="jm-field">
+                  <label htmlFor="p-attempt">Attempt Status</label>
+                  <select
+                    id="p-attempt"
+                    className="jm-select"
+                    value={pAttemptStatus}
+                    onChange={(e) => {
+                      setPAttemptStatus(e.target.value);
+                      setPOffset(0);
+                    }}
+                  >
+                    <option value="all">All</option>
+                    <option value="unattempted">Unattempted</option>
+                    <option value="attempted">Attempted</option>
+                    <option value="correct">Correct</option>
+                    <option value="wrong">Incorrect</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="jm-field">
+                <label htmlFor="p-order">Sort Order</label>
+                <select
+                  id="p-order"
+                  className="jm-select"
+                  value={pOrder}
+                  onChange={(e) => {
+                    setPOrder(e.target.value);
+                    setPOffset(0);
+                  }}
+                >
+                  <option value="default">Auto (Random if unfiltered)</option>
+                  <option value="random">Always Random</option>
+                  <option value="year_desc">Newest First (2026 → 2024)</option>
+                  <option value="year_asc">Oldest First (2024 → 2026)</option>
+                  <option value="difficulty">Difficulty (Basic → Advanced)</option>
+                </select>
+              </div>
+
+              <button
+                type="button"
+                className="jm-reset-btn"
+                onClick={() => {
+                  setPSubject('');
+                  setPChapter('');
+                  setPTopic('');
+                  setPYear('');
+                  setPDifficulty('');
+                  setPType('');
+                  setPAttemptStatus('all');
+                  setPOrder('default');
+                  setPOffset(0);
+                }}
+              >
+                Reset / Randomize
+              </button>
+            </aside>
+
+            <section className="jm-feed">
+              <div className="jm-toolbar">
+                <div className="jm-toolbar-count">
+                  Showing <strong>{pItems.length}</strong> of{' '}
+                  <strong>{pTotal.toLocaleString()}</strong> matching questions
+                </div>
+                <div className="jm-pager">
+                  <button
+                    type="button"
+                    className="jm-page-btn"
+                    disabled={pOffset === 0}
+                    onClick={() => setPOffset((o) => Math.max(0, o - PAGE_SIZE))}
+                  >
+                    Prev
+                  </button>
+                  <span className="jm-toolbar-count">
+                    Page {Math.floor(pOffset / PAGE_SIZE) + 1}
+                  </span>
+                  <button
+                    type="button"
+                    className="jm-page-btn"
+                    disabled={pOffset + PAGE_SIZE >= pTotal}
+                    onClick={() => setPOffset((o) => o + PAGE_SIZE)}
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+
+              {pLoading ? (
+                <div className="jm-card">Loading questions...</div>
+              ) : pItems.length === 0 ? (
+                <div className="jm-card">No questions match this filter combination.</div>
+              ) : (
+                pItems.map((q, idx) => {
+                  const att = attempts[q.id];
+                  const res = checkResults[q.id];
+                  const inDoubt = doubtIds.has(q.id);
+                  const opts =
+                    q.question_type === 'MCQ'
+                      ? q.options_json && Object.keys(q.options_json).length > 0
+                        ? Object.entries(q.options_json)
+                        : [
+                            ['A', 'Option A (see image)'],
+                            ['B', 'Option B (see image)'],
+                            ['C', 'Option C (see image)'],
+                            ['D', 'Option D (see image)'],
+                          ]
+                      : [];
+
+                  return (
+                    <article key={q.id} className="jm-card">
+                      <div className="jm-card-meta">
+                        <div className="jm-badges">
+                          <span className="jm-badge">#{pOffset + idx + 1}</span>
+                          {att ? (
+                            <span
+                              className={`jm-badge ${att.is_correct ? 'jm-badge--correct' : 'jm-badge--wrong'}`}
+                            >
+                              {att.is_correct ? 'Attempted • Correct' : 'Attempted • Incorrect'}
+                            </span>
+                          ) : (
+                            <span className="jm-badge">Unattempted</span>
+                          )}
+                          <span className="jm-badge jm-badge--subject">{q.subject}</span>
+                          <span className="jm-badge">
+                            {q.chapter} › {q.topic}
+                          </span>
+                        </div>
+                        <div className="jm-badges">
+                          <span className="jm-badge jm-badge--warn">{q.difficulty}</span>
+                          <span className="jm-badge jm-badge--type">{q.question_type}</span>
+                          {q.year && <span className="jm-badge">{q.year}</span>}
+                        </div>
+                      </div>
+
+                      <MathText text={q.content_latex} className="jm-question-body" />
+
+                      {q.image_url && (
+                        <img src={q.image_url} alt="Question diagram" className="jm-question-img" />
+                      )}
+
+                      {q.question_type === 'MCQ' ? (
+                        <div className="jm-options-grid">
+                          {opts.map(([key, val]) => (
+                            <button
+                              key={key}
+                              type="button"
+                              className={`jm-opt-btn ${
+                                selectedMcq[q.id] === key ? 'jm-opt-btn--selected' : ''
+                              }`}
+                              onClick={() =>
+                                setSelectedMcq((prev) => ({ ...prev, [q.id]: key }))
+                              }
+                            >
+                              <span className="jm-opt-key">{key}.</span>
+                              <MathText text={val} />
+                            </button>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="jm-num-row">
+                          <input
+                            type="text"
+                            className="jm-num-input"
+                            placeholder="Enter numerical answer"
+                            value={numInputs[q.id] || ''}
+                            onChange={(e) =>
+                              setNumInputs((prev) => ({ ...prev, [q.id]: e.target.value }))
+                            }
+                          />
+                        </div>
+                      )}
+
+                      <div className="jm-actions-row">
+                        <button
+                          type="button"
+                          className="jm-submit-btn"
+                          disabled={
+                            q.question_type === 'MCQ'
+                              ? !selectedMcq[q.id]
+                              : !(numInputs[q.id] || '').trim()
+                          }
+                          onClick={() => handlePracticeSubmit(q)}
+                        >
+                          Submit Answer
+                        </button>
+
+                        <div className="jm-doubt-controls">
+                          <select
+                            className="jm-tag-select"
+                            value={selectedTags[q.id] || 'Concept Gap'}
+                            onChange={(e) =>
+                              setSelectedTags((prev) => ({
+                                ...prev,
+                                [q.id]: e.target.value as FailureTag,
+                              }))
+                            }
+                          >
+                            {FAILURE_TAGS.map((tag) => (
+                              <option key={tag} value={tag}>
+                                {tag}
+                              </option>
+                            ))}
+                          </select>
+                          <button
+                            type="button"
+                            className={`jm-doubt-btn ${inDoubt ? 'jm-doubt-btn--added' : ''}`}
+                            onClick={() => handleAddDoubt(q.id)}
+                          >
+                            {inDoubt ? 'In Doubt Queue ✓' : '+ Add to Doubt Queue'}
+                          </button>
+                        </div>
+                      </div>
+
+                      {res && (
+                        <div
+                          className={`jm-result-box ${
+                            res.is_correct ? 'jm-result-box--correct' : 'jm-result-box--wrong'
+                          }`}
+                        >
+                          <strong>
+                            {res.is_correct ? 'Correct!' : 'Incorrect'} — Answer: {res.correct_answer} (
+                            {res.marks_awarded > 0 ? `+${res.marks_awarded}` : res.marks_awarded} marks)
+                          </strong>
+                          {res.solution_latex && (
+                            <MathText text={res.solution_latex} className="jm-solution" />
+                          )}
+                        </div>
+                      )}
+                    </article>
+                  );
+                })
+              )}
+            </section>
+          </div>
+        </main>
+      ) : (
+        <main className="jm-main">
+          <section className="jm-kpi-grid">
+            <div className="jm-kpi-card">
+              <div className="jm-kpi-label">Total in Queue</div>
+              <div className="jm-kpi-value">{dCounts.total}</div>
+            </div>
+            <div className="jm-kpi-card">
+              <div className="jm-kpi-label">Unresolved</div>
+              <div className="jm-kpi-value">{dCounts.unresolved}</div>
+            </div>
+            <div className="jm-kpi-card">
+              <div className="jm-kpi-label">Reviewed</div>
+              <div className="jm-kpi-value">{dCounts.reviewed}</div>
+            </div>
+            <div className="jm-kpi-card">
+              <div className="jm-kpi-label">Cleared</div>
+              <div className="jm-kpi-value">{dCounts.cleared}</div>
+            </div>
+            <div className="jm-kpi-card">
+              <div className="jm-kpi-label">Due Today</div>
+              <div className="jm-kpi-value">{dCounts.due_today}</div>
+            </div>
+          </section>
+
+          <div className="jm-workspace">
+            <aside className="jm-sidebar">
+              <div className="jm-sidebar-head">
+                <h2>Segregate Doubts</h2>
+                <span className="jm-pill">{dOrder}</span>
+              </div>
+
+              <div className="jm-field">
+                <label htmlFor="d-subject">1. Subject</label>
+                <select
+                  id="d-subject"
+                  className="jm-select"
+                  value={dSubject}
+                  onChange={(e) => {
+                    setDSubject(e.target.value);
+                    setDChapter('');
+                    setDTopic('');
+                    setDOffset(0);
+                  }}
+                >
+                  <option value="">All Subjects</option>
+                  {dFilters?.subjects.map((s) => (
+                    <option key={s.subject} value={s.subject}>
+                      {s.subject} ({s.count})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="jm-field">
+                <label htmlFor="d-chapter">2. Chapter</label>
+                <select
+                  id="d-chapter"
+                  className="jm-select"
+                  value={dChapter}
+                  onChange={(e) => {
+                    setDChapter(e.target.value);
+                    setDTopic('');
+                    setDOffset(0);
+                  }}
+                >
+                  <option value="">All Chapters</option>
+                  {dChapterOptions.map((c) => (
+                    <option key={c.value} value={c.value}>
+                      {c.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="jm-field">
+                <label htmlFor="d-topic">3. Topic</label>
+                <select
+                  id="d-topic"
+                  className="jm-select"
+                  value={dTopic}
+                  onChange={(e) => {
+                    setDTopic(e.target.value);
+                    setDOffset(0);
+                  }}
+                >
+                  <option value="">All Topics</option>
+                  {dTopicOptions.map((t) => (
+                    <option key={t.topic} value={t.topic}>
+                      {t.topic} ({t.count})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="jm-grid-2">
+                <div className="jm-field">
+                  <label htmlFor="d-year">Year</label>
+                  <select
+                    id="d-year"
+                    className="jm-select"
+                    value={dYear}
+                    onChange={(e) => {
+                      setDYear(e.target.value);
+                      setDOffset(0);
+                    }}
+                  >
+                    <option value="">All Years</option>
+                    {dFilters?.years.map((y) => (
+                      <option key={y} value={y}>
+                        {y}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="jm-field">
+                  <label htmlFor="d-diff">Difficulty</label>
+                  <select
+                    id="d-diff"
+                    className="jm-select"
+                    value={dDifficulty}
+                    onChange={(e) => {
+                      setDDifficulty(e.target.value);
+                      setDOffset(0);
+                    }}
+                  >
+                    <option value="">All Levels</option>
+                    {dFilters?.difficulties.map((d) => (
+                      <option key={d} value={d}>
+                        {d}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="jm-grid-2">
+                <div className="jm-field">
+                  <label htmlFor="d-type">Type</label>
+                  <select
+                    id="d-type"
+                    className="jm-select"
+                    value={dType}
+                    onChange={(e) => {
+                      setDType(e.target.value);
+                      setDOffset(0);
+                    }}
+                  >
+                    <option value="">All Types</option>
+                    {dFilters?.question_types.map((t) => (
+                      <option key={t} value={t}>
+                        {t}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="jm-field">
+                  <label htmlFor="d-status">Status</label>
+                  <select
+                    id="d-status"
+                    className="jm-select"
+                    value={dStatus}
+                    onChange={(e) => {
+                      setDStatus(e.target.value);
+                      setDOffset(0);
+                    }}
+                  >
+                    <option value="all">All Statuses</option>
+                    <option value="unresolved">Unresolved</option>
+                    <option value="reviewed">Reviewed</option>
+                    <option value="cleared">Cleared</option>
+                    <option value="due_today">Due Today</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="jm-grid-2">
+                <div className="jm-field">
+                  <label htmlFor="d-tag">Failure Tag</label>
+                  <select
+                    id="d-tag"
+                    className="jm-select"
+                    value={dTag}
+                    onChange={(e) => {
+                      setDTag(e.target.value);
+                      setDOffset(0);
+                    }}
+                  >
+                    <option value="">All Tags</option>
+                    {FAILURE_TAGS.map((t) => (
+                      <option key={t} value={t}>
+                        {t}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="jm-field">
+                  <label htmlFor="d-order">Queue Order</label>
+                  <select
+                    id="d-order"
+                    className="jm-select"
+                    value={dOrder}
+                    onChange={(e) => {
+                      setDOrder(e.target.value);
+                      setDOffset(0);
+                    }}
+                  >
+                    <option value="fifo">FIFO (First In, First Out)</option>
+                    <option value="lifo">Newest First (LIFO)</option>
+                    <option value="due_first">Due Soonest First</option>
+                  </select>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                className="jm-reset-btn"
+                onClick={() => {
+                  setDSubject('');
+                  setDChapter('');
+                  setDTopic('');
+                  setDYear('');
+                  setDDifficulty('');
+                  setDType('');
+                  setDStatus('all');
+                  setDTag('');
+                  setDOrder('fifo');
+                  setDOffset(0);
+                }}
+              >
+                Reset Filters
+              </button>
+            </aside>
+
+            <section className="jm-feed">
+              <div className="jm-toolbar">
+                <div className="jm-toolbar-count">
+                  Showing <strong>{dItems.length}</strong> of <strong>{dTotal}</strong> matching doubts
+                </div>
+                <div className="jm-pager">
+                  <button
+                    type="button"
+                    className="jm-page-btn"
+                    disabled={dOffset === 0}
+                    onClick={() => setDOffset((o) => Math.max(0, o - PAGE_SIZE))}
+                  >
+                    Prev
+                  </button>
+                  <span className="jm-toolbar-count">
+                    Page {Math.floor(dOffset / PAGE_SIZE) + 1}
+                  </span>
+                  <button
+                    type="button"
+                    className="jm-page-btn"
+                    disabled={dOffset + PAGE_SIZE >= dTotal}
+                    onClick={() => setDOffset((o) => o + PAGE_SIZE)}
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+
+              {dLoading ? (
+                <div className="jm-card">Loading Doubt Queue...</div>
+              ) : dItems.length === 0 ? (
+                <div className="jm-card">
+                  No doubts in this view. Add questions from the Practice PYQs tab using "+ Add to Doubt Queue".
+                </div>
+              ) : (
+                dItems.map((d, idx) => {
+                  const res = dReviewResults[d.doubt_id];
+                  const opts =
+                    d.question_type === 'MCQ'
+                      ? d.options_json && Object.keys(d.options_json).length > 0
+                        ? Object.entries(d.options_json)
+                        : [
+                            ['A', 'Option A (see image)'],
+                            ['B', 'Option B (see image)'],
+                            ['C', 'Option C (see image)'],
+                            ['D', 'Option D (see image)'],
+                          ]
+                      : [];
+
+                  return (
+                    <article key={d.doubt_id} className="jm-card">
+                      <div className="jm-card-meta">
+                        <div className="jm-badges">
+                          <span className="jm-badge">Queue #{dOffset + idx + 1}</span>
+                          <span
+                            className={`jm-badge ${
+                              d.status === 'cleared'
+                                ? 'jm-badge--correct'
+                                : d.status === 'reviewed'
+                                ? 'jm-badge--warn'
+                                : 'jm-badge--wrong'
+                            }`}
+                          >
+                            {d.status} (streak {d.review_streak})
+                          </span>
+                          <span className="jm-badge jm-badge--warn">{d.failure_tag}</span>
+                          <span className="jm-badge jm-badge--subject">{d.subject}</span>
+                          <span className="jm-badge">
+                            {d.chapter} › {d.topic}
+                          </span>
+                        </div>
+                        <div className="jm-badges">
+                          <span className="jm-badge jm-badge--type">{d.question_type}</span>
+                          {d.year && <span className="jm-badge">{d.year}</span>}
+                        </div>
+                      </div>
+
+                      <MathText text={d.content_latex} className="jm-question-body" />
+
+                      {d.image_url && (
+                        <img src={d.image_url} alt="Question diagram" className="jm-question-img" />
+                      )}
+
+                      {d.question_type === 'MCQ' ? (
+                        <div className="jm-options-grid">
+                          {opts.map(([key, val]) => (
+                            <button
+                              key={key}
+                              type="button"
+                              className={`jm-opt-btn ${
+                                dSelectedMcq[d.doubt_id] === key ? 'jm-opt-btn--selected' : ''
+                              }`}
+                              onClick={() =>
+                                setDSelectedMcq((prev) => ({ ...prev, [d.doubt_id]: key }))
+                              }
+                            >
+                              <span className="jm-opt-key">{key}.</span>
+                              <MathText text={val} />
+                            </button>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="jm-num-row">
+                          <input
+                            type="text"
+                            className="jm-num-input"
+                            placeholder="Enter numerical answer"
+                            value={dNumInputs[d.doubt_id] || ''}
+                            onChange={(e) =>
+                              setDNumInputs((prev) => ({ ...prev, [d.doubt_id]: e.target.value }))
+                            }
+                          />
+                        </div>
+                      )}
+
+                      <div className="jm-actions-row">
+                        <button
+                          type="button"
+                          className="jm-submit-btn"
+                          disabled={
+                            d.question_type === 'MCQ'
+                              ? !dSelectedMcq[d.doubt_id]
+                              : !(dNumInputs[d.doubt_id] || '').trim()
+                          }
+                          onClick={() => handleDoubtReview(d)}
+                        >
+                          Retry &amp; Verify
+                        </button>
+
+                        <button
+                          type="button"
+                          className="jm-remove-btn"
+                          onClick={() => handleRemoveDoubt(d.doubt_id)}
+                        >
+                          Remove from Queue
+                        </button>
+                      </div>
+
+                      {res && (
+                        <div
+                          className={`jm-result-box ${
+                            res.is_correct ? 'jm-result-box--correct' : 'jm-result-box--wrong'
+                          }`}
+                        >
+                          <strong>
+                            {res.is_correct ? 'Correct!' : 'Incorrect'} — Answer: {res.correct_answer}{' '}
+                            • Status: {res.status.toUpperCase()} (streak {res.review_streak})
+                          </strong>
+                          {res.solution_latex && (
+                            <MathText text={res.solution_latex} className="jm-solution" />
+                          )}
+                        </div>
+                      )}
+                    </article>
+                  );
+                })
+              )}
+            </section>
+          </div>
+        </main>
+      )}
     </div>
   );
 };

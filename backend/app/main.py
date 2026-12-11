@@ -1,11 +1,21 @@
+"""Unified FastAPI application entrypoint (Mux Video + Phase 1 Practice & Doubt Queue)."""
+
+from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from fastapi import Depends, FastAPI, Query
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, HttpUrl
 
-from .config import Settings, get_settings
+from .config import Settings as MuxSettings, get_settings as get_mux_settings
+from .core.config import get_settings as get_core_settings
 from .mux_service import MuxService
+from .routers.doubts import router as doubts_router
+from .routers.health import router as health_router
+from .routers.pyqs import router as pyqs_router
+
+STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 
 class CreateAssetRequest(BaseModel):
@@ -19,26 +29,45 @@ class CreateUploadRequest(BaseModel):
 
 
 def create_app() -> FastAPI:
-    settings = get_settings()
+    core_settings = get_core_settings()
+    mux_settings = get_mux_settings()
+    allowed_origins = list(dict.fromkeys([*mux_settings.cors_origins, *core_settings.cors_origin_list]))
+
     app = FastAPI(
         title="RankUp API",
-        description="FastAPI backend for RankUp with Mux Video & Mux Data integration.",
+        description="FastAPI backend for RankUp with Mux Video, Segregated PYQs, and Doubt Queue.",
         version="1.0.0",
+        debug=core_settings.DEBUG,
     )
 
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=settings.cors_origins,
+        allow_origins=allowed_origins,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
     )
 
-    def get_mux_service(cfg: Settings = Depends(get_settings)) -> MuxService:
+    app.include_router(health_router, prefix="/api")
+    app.include_router(pyqs_router, prefix="/api")
+    app.include_router(doubts_router, prefix="/api")
+
+    def get_mux_service(cfg: MuxSettings = Depends(get_mux_settings)) -> MuxService:
         return MuxService(cfg)
 
+    @app.get("/", include_in_schema=False)
+    @app.get("/practice", include_in_schema=False)
+    async def practice_preview() -> FileResponse:
+        """Serve the standalone Practice Section preview UI."""
+        return FileResponse(STATIC_DIR / "practice.html")
+
+    @app.get("/doubts", include_in_schema=False)
+    async def doubts_preview() -> FileResponse:
+        """Serve the standalone Doubt Queue preview UI."""
+        return FileResponse(STATIC_DIR / "doubts.html")
+
     @app.get("/api/health")
-    async def health(cfg: Settings = Depends(get_settings)) -> Dict[str, Any]:
+    async def health(cfg: MuxSettings = Depends(get_mux_settings)) -> Dict[str, Any]:
         return {
             "status": "ok",
             "mux_data_configured": bool(cfg.mux_env_key.strip()),
@@ -46,7 +75,7 @@ def create_app() -> FastAPI:
         }
 
     @app.get("/api/mux/config")
-    async def mux_config(cfg: Settings = Depends(get_settings)) -> Dict[str, Any]:
+    async def mux_config(cfg: MuxSettings = Depends(get_mux_settings)) -> Dict[str, Any]:
         """Expose public Mux Data envKey and playback configuration."""
         return {
             "envKey": cfg.mux_env_key.strip(),
@@ -58,7 +87,7 @@ def create_app() -> FastAPI:
     @app.get("/api/mux/assets")
     async def list_mux_assets(
         limit: int = Query(default=20, ge=1, le=50),
-        cfg: Settings = Depends(get_settings),
+        cfg: MuxSettings = Depends(get_mux_settings),
         mux: MuxService = Depends(get_mux_service),
     ) -> Dict[str, Any]:
         if not cfg.is_video_api_configured:
@@ -103,7 +132,7 @@ def create_app() -> FastAPI:
     @app.post("/api/mux/uploads", status_code=201)
     async def create_mux_upload(
         body: CreateUploadRequest,
-        cfg: Settings = Depends(get_settings),
+        cfg: MuxSettings = Depends(get_mux_settings),
         mux: MuxService = Depends(get_mux_service),
     ) -> Dict[str, Any]:
         origin = body.cors_origin or (cfg.cors_origins[0] if cfg.cors_origins else "*")

@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Doubt Queue — FIFO Spaced-Repetition</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <style>
+    body { background: #0b1120; color: #e2e8f0; font-family: Inter, system-ui, -apple-system, sans-serif; }
+    .glass-card { background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(148, 163, 184, 0.16); backdrop-filter: blur(12px); }
+    .katex { font-size: 1.03em; }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <header class="border-b border-slate-800/80 bg-slate-950/70 backdrop-blur sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="h-10 w-10 rounded-xl bg-gradient-to-br from-amber-500 to-orange-500 flex items-center justify-center font-bold text-white shadow-lg shadow-amber-500/20">
+          DQ
+        </div>
+        <div>
+          <h1 class="text-lg font-semibold tracking-tight text-white">Spaced-Repetition Doubt Queue</h1>
+          <p class="text-xs text-slate-400">Default FIFO Queue • Multi-Dimensional Segregation • Active Clearing Loop</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <span id="totalBadge" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+          0 in Queue
+        </span>
+        <a href="/practice" class="px-4 py-2 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition">
+          ← Back to Practice
+        </a>
+        <button id="resetBtn" class="px-4 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+          Reset Filters
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-6 py-8 space-y-6">
+    <!-- Symmetric Summary Cards -->
+    <section class="grid grid-cols-2 md:grid-cols-5 gap-4">
+      <div class="glass-card rounded-2xl p-4 text-center">
+        <div class="text-xs text-slate-400">Total in Queue</div>
+        <div id="cntTotal" class="text-2xl font-bold text-white mt-1">0</div>
+      </div>
+      <div class="glass-card rounded-2xl p-4 text-center">
+        <div class="text-xs text-slate-400">Unresolved</div>
+        <div id="cntUnresolved" class="text-2xl font-bold text-rose-400 mt-1">0</div>
+      </div>
+      <div class="glass-card rounded-2xl p-4 text-center">
+        <div class="text-xs text-slate-400">Reviewed</div>
+        <div id="cntReviewed" class="text-2xl font-bold text-amber-400 mt-1">0</div>
+      </div>
+      <div class="glass-card rounded-2xl p-4 text-center">
+        <div class="text-xs text-slate-400">Cleared</div>
+        <div id="cntCleared" class="text-2xl font-bold text-emerald-400 mt-1">0</div>
+      </div>
+      <div class="glass-card rounded-2xl p-4 text-center col-span-2 md:col-span-1">
+        <div class="text-xs text-slate-400">Due Today</div>
+        <div id="cntDue" class="text-2xl font-bold text-cyan-400 mt-1">0</div>
+      </div>
+    </section>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Left Symmetric Filter Panel (4 cols) -->
+      <aside class="lg:col-span-4 glass-card rounded-2xl p-5 space-y-4 lg:sticky lg:top-24">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300">Segregate Doubts</h2>
+          <span id="orderBadge" class="text-[11px] px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">fifo</span>
+        </div>
+
+        <div class="space-y-3.5">
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">1. Subject</label>
+            <select id="subjectSelect" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500">
+              <option value="">All Subjects</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">2. Chapter</label>
+            <select id="chapterSelect" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500">
+              <option value="">All Chapters</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">3. Topic</label>
+            <select id="topicSelect" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500">
+              <option value="">All Topics</option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1">Year</label>
+              <select id="yearSelect" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500">
+                <option value="">All Years</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1">Difficulty</label>
+              <select id="difficultySelect" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500">
+                <option value="">All Levels</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1">Question Type</label>
+              <select id="typeSelect" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500">
+                <option value="">All Types</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1">Status</label>
+              <select id="statusSelect" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500">
+                <option value="all">All Statuses</option>
+                <option value="unresolved">Unresolved</option>
+                <option value="reviewed">Reviewed</option>
+                <option value="cleared">Cleared</option>
+                <option value="due_today">Due Today</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1">Failure Tag</label>
+              <select id="tagSelect" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500">
+                <option value="">All Tags</option>
+                <option value="Concept Gap">Concept Gap</option>
+                <option value="Formula Forgot">Formula Forgot</option>
+                <option value="Calculation / Silly Mistake">Calculation / Silly Mistake</option>
+                <option value="Time Trap">Time Trap</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1">Queue Order</label>
+              <select id="orderSelect" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500">
+                <option value="fifo">FIFO (First In, First Out)</option>
+                <option value="lifo">Newest First (LIFO)</option>
+                <option value="due_first">Due Soonest First</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Right Doubt Queue Feed (8 cols) -->
+      <section class="lg:col-span-8 space-y-4">
+        <div class="glass-card rounded-2xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div class="text-sm text-slate-300">
+            Showing <span id="showingCount" class="font-semibold text-white">0</span> of
+            <span id="filteredTotal" class="font-semibold text-amber-300">0</span> matching doubts
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="prevBtn" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200 border border-slate-700">Prev</button>
+            <span id="pageInfo" class="text-xs text-slate-400 px-2">Page 1</span>
+            <button id="nextBtn" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200 border border-slate-700">Next</button>
+          </div>
+        </div>
+
+        <div id="doubtsContainer" class="space-y-4"></div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    let filterTree = null;
+    let currentOffset = 0;
+    const PAGE_SIZE = 10;
+    let totalMatching = 0;
+
+    const subjectEl = document.getElementById('subjectSelect');
+    const chapterEl = document.getElementById('chapterSelect');
+    const topicEl = document.getElementById('topicSelect');
+    const yearEl = document.getElementById('yearSelect');
+    const diffEl = document.getElementById('difficultySelect');
+    const typeEl = document.getElementById('typeSelect');
+    const statusEl = document.getElementById('statusSelect');
+    const tagEl = document.getElementById('tagSelect');
+    const orderEl = document.getElementById('orderSelect');
+    const containerEl = document.getElementById('doubtsContainer');
+
+    function renderMath(el) {
+      if (window.renderMathInElement) {
+        renderMathInElement(el, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false },
+            { left: '\\(', right: '\\)', display: false },
+            { left: '\\[', right: '\\]', display: true }
+          ],
+          throwOnError: false
+        });
+      }
+    }
+
+    function updateCountsUI(c) {
+      document.getElementById('cntTotal').textContent = c.total;
+      document.getElementById('cntUnresolved').textContent = c.unresolved;
+      document.getElementById('cntReviewed').textContent = c.reviewed;
+      document.getElementById('cntCleared').textContent = c.cleared;
+      document.getElementById('cntDue').textContent = c.due_today;
+      document.getElementById('totalBadge').textContent = `${c.total} in Queue`;
+    }
+
+    async function loadFilters() {
+      const res = await fetch('/api/doubts/filters?exam=JEE_MAIN');
+      filterTree = await res.json();
+      updateCountsUI(filterTree.counts);
+
+      subjectEl.innerHTML = '<option value="">All Subjects</option>';
+      filterTree.subjects.forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s.subject;
+        opt.textContent = `${s.subject} (${s.count})`;
+        subjectEl.appendChild(opt);
+      });
+
+      yearEl.innerHTML = '<option value="">All Years</option>';
+      filterTree.years.forEach(y => {
+        const opt = document.createElement('option');
+        opt.value = y;
+        opt.textContent = y;
+        yearEl.appendChild(opt);
+      });
+
+      diffEl.innerHTML = '<option value="">All Levels</option>';
+      filterTree.difficulties.forEach(d => {
+        const opt = document.createElement('option');
+        opt.value = d;
+        opt.textContent = d;
+        diffEl.appendChild(opt);
+      });
+
+      typeEl.innerHTML = '<option value="">All Types</option>';
+      filterTree.question_types.forEach(t => {
+        const opt = document.createElement('option');
+        opt.value = t;
+        opt.textContent = t;
+        typeEl.appendChild(opt);
+      });
+
+      populateChapters();
+    }
+
+    function populateChapters() {
+      const selectedSubj = subjectEl.value;
+      chapterEl.innerHTML = '<option value="">All Chapters</option>';
+      topicEl.innerHTML = '<option value="">All Topics</option>';
+      if (!filterTree) return;
+
+      const subjects = selectedSubj
+        ? filterTree.subjects.filter(s => s.subject === selectedSubj)
+        : filterTree.subjects;
+
+      subjects.forEach(s => {
+        s.chapters.forEach(c => {
+          const opt = document.createElement('option');
+          opt.value = c.chapter;
+          opt.textContent = selectedSubj ? `${c.chapter} (${c.count})` : `${s.subject} › ${c.chapter} (${c.count})`;
+          chapterEl.appendChild(opt);
+        });
+      });
+    }
+
+    function populateTopics() {
+      const selectedSubj = subjectEl.value;
+      const selectedChap = chapterEl.value;
+      topicEl.innerHTML = '<option value="">All Topics</option>';
+      if (!filterTree || !selectedChap) return;
+
+      const subjects = selectedSubj
+        ? filterTree.subjects.filter(s => s.subject === selectedSubj)
+        : filterTree.subjects;
+
+      subjects.forEach(s => {
+        s.chapters.filter(c => c.chapter === selectedChap).forEach(c => {
+          c.topics.forEach(t => {
+            const opt = document.createElement('option');
+            opt.value = t.topic;
+            opt.textContent = `${t.topic} (${t.count})`;
+            topicEl.appendChild(opt);
+          });
+        });
+      });
+    }
+
+    async function loadDoubts(resetOffset = false) {
+      if (resetOffset) currentOffset = 0;
+      const params = new URLSearchParams({
+        exam: 'JEE_MAIN',
+        limit: String(PAGE_SIZE),
+        offset: String(currentOffset),
+        order: orderEl.value,
+        status: statusEl.value
+      });
+      if (subjectEl.value) params.set('subject', subjectEl.value);
+      if (chapterEl.value) params.set('chapter', chapterEl.value);
+      if (topicEl.value) params.set('topic', topicEl.value);
+      if (yearEl.value) params.set('year', yearEl.value);
+      if (diffEl.value) params.set('difficulty', diffEl.value);
+      if (typeEl.value) params.set('question_type', typeEl.value);
+      if (tagEl.value) params.set('failure_tag', tagEl.value);
+
+      containerEl.innerHTML = '<div class="glass-card rounded-2xl p-8 text-center text-slate-400">Loading Doubt Queue...</div>';
+      const res = await fetch(`/api/doubts?${params.toString()}`);
+      const data = await res.json();
+
+      updateCountsUI(data.counts);
+      totalMatching = data.total;
+      document.getElementById('showingCount').textContent = data.items.length;
+      document.getElementById('filteredTotal').textContent = data.total;
+      document.getElementById('orderBadge').textContent = data.order_applied;
+      document.getElementById('pageInfo').textContent = `Page ${Math.floor(currentOffset / PAGE_SIZE) + 1}`;
+      document.getElementById('prevBtn').disabled = currentOffset === 0;
+      document.getElementById('nextBtn').disabled = currentOffset + PAGE_SIZE >= totalMatching;
+
+      if (!data.items.length) {
+        containerEl.innerHTML = `
+          <div class="glass-card rounded-2xl p-10 text-center space-y-3">
+            <div class="text-slate-300 font-medium">No doubts match this filter.</div>
+            <div class="text-xs text-slate-400">Add questions from the Practice section using "+ Add to Doubt Queue".</div>
+          </div>`;
+        return;
+      }
+
+      containerEl.innerHTML = '';
+      const selectedOptions = {};
+
+      data.items.forEach((d, idx) => {
+        const card = document.createElement('article');
+        card.className = 'glass-card rounded-2xl p-6 space-y-4';
+
+        const statusClass = d.status === 'cleared'
+          ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+          : d.status === 'reviewed'
+          ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+          : 'bg-rose-500/15 text-rose-300 border-rose-500/30';
+
+        let optionsHtml = '';
+        if (d.question_type === 'MCQ') {
+          const opts = (d.options_json && Object.keys(d.options_json).length > 0)
+            ? Object.entries(d.options_json)
+            : [['A', 'Option A (see image)'], ['B', 'Option B (see image)'], ['C', 'Option C (see image)'], ['D', 'Option D (see image)']];
+          optionsHtml = `<div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 pt-1">` +
+            opts.map(([key, val]) => `
+              <button type="button" data-did="${d.doubt_id}" data-opt="${key}"
+                class="opt-btn text-left px-4 py-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-sm text-slate-200 transition flex items-start gap-2.5">
+                <span class="font-semibold text-amber-400 shrink-0">${key}.</span>
+                <span>${val}</span>
+              </button>
+            `).join('') + `</div>
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+              <div class="flex items-center gap-3">
+                <button type="button" id="submit-mcq-${d.doubt_id}" data-did="${d.doubt_id}" disabled
+                  class="mcq-submit-btn px-5 py-2 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-500 disabled:opacity-40 disabled:cursor-not-allowed text-white transition">
+                  Retry &amp; Verify
+                </button>
+                <span id="selected-label-${d.doubt_id}" class="text-xs text-slate-400">Select an option to retry</span>
+              </div>
+              <button type="button" data-did="${d.doubt_id}" class="remove-btn px-3 py-1.5 rounded-lg text-xs text-slate-400 hover:text-rose-300 hover:bg-rose-500/10 border border-slate-700 transition">
+                Remove
+              </button>
+            </div>`;
+        } else {
+          optionsHtml = `
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <div class="flex items-center gap-3">
+                <input type="text" id="num-${d.doubt_id}" placeholder="Enter numerical answer"
+                  class="w-56 rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2 text-sm text-white focus:outline-none focus:border-amber-500" />
+                <button type="button" data-did="${d.doubt_id}" class="num-submit-btn px-5 py-2 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-500 text-white transition">
+                  Retry &amp; Verify
+                </button>
+              </div>
+              <button type="button" data-did="${d.doubt_id}" class="remove-btn px-3 py-1.5 rounded-lg text-xs text-slate-400 hover:text-rose-300 hover:bg-rose-500/10 border border-slate-700 transition">
+                Remove
+              </button>
+            </div>`;
+        }
+
+        const imgHtml = d.image_url
+          ? `<img src="${d.image_url}" alt="Question diagram" class="max-h-64 rounded-xl border border-slate-700 bg-white/95 p-2" />`
+          : '';
+
+        const nextReview = new Date(d.next_review_at).toLocaleDateString();
+
+        card.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2.5 py-1 rounded-md bg-slate-800 text-slate-200 font-semibold">Queue #${currentOffset + idx + 1}</span>
+              <span id="status-${d.doubt_id}" class="px-2.5 py-1 rounded-md border ${statusClass}">${d.status} (streak ${d.review_streak})</span>
+              <span class="px-2.5 py-1 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30">${d.failure_tag}</span>
+              <span class="px-2.5 py-1 rounded-md bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">${d.subject}</span>
+              <span class="px-2.5 py-1 rounded-md bg-slate-800/80 text-slate-300">${d.chapter} › ${d.topic}</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-1 rounded-md bg-slate-800 text-slate-300">${d.difficulty}</span>
+              <span class="px-2.5 py-1 rounded-md bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">${d.question_type}</span>
+              <span class="px-2.5 py-1 rounded-md bg-slate-800 text-slate-300">${d.year ?? ''}</span>
+              <span class="px-2.5 py-1 rounded-md bg-slate-900 text-slate-400 border border-slate-700">Due: ${nextReview}</span>
+            </div>
+          </div>
+          <div class="text-sm leading-relaxed text-slate-100 whitespace-pre-wrap">${d.content_latex}</div>
+          ${imgHtml}
+          ${optionsHtml}
+          <div id="result-${d.doubt_id}" class="hidden rounded-xl p-4 text-sm space-y-2"></div>
+        `;
+        containerEl.appendChild(card);
+        renderMath(card);
+      });
+
+      document.querySelectorAll('.opt-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const did = btn.dataset.did;
+          const opt = btn.dataset.opt;
+          selectedOptions[did] = opt;
+          document.querySelectorAll(`.opt-btn[data-did="${did}"]`).forEach(b => {
+            b.classList.remove('border-amber-500', 'bg-amber-500/20', 'ring-1', 'ring-amber-400');
+            b.classList.add('border-slate-700/80', 'bg-slate-900/90');
+          });
+          btn.classList.remove('border-slate-700/80', 'bg-slate-900/90');
+          btn.classList.add('border-amber-500', 'bg-amber-500/20', 'ring-1', 'ring-amber-400');
+          const submitBtn = document.getElementById(`submit-mcq-${did}`);
+          if (submitBtn) submitBtn.disabled = false;
+          const lbl = document.getElementById(`selected-label-${did}`);
+          if (lbl) lbl.textContent = `Selected: Option ${opt}`;
+        });
+      });
+
+      document.querySelectorAll('.mcq-submit-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const did = btn.dataset.did;
+          if (selectedOptions[did]) reviewDoubt(did, selectedOptions[did]);
+        });
+      });
+
+      document.querySelectorAll('.num-submit-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const val = document.getElementById(`num-${btn.dataset.did}`).value;
+          if (val.trim()) reviewDoubt(btn.dataset.did, val.trim());
+        });
+      });
+
+      document.querySelectorAll('.remove-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const did = btn.dataset.did;
+          const res = await fetch(`/api/doubts/${did}`, { method: 'DELETE' });
+          if (res.ok) {
+            await loadFilters();
+            await loadDoubts(false);
+          }
+        });
+      });
+    }
+
+    async function reviewDoubt(did, answer) {
+      const res = await fetch(`/api/doubts/${did}/review`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ selected_answer: answer, time_spent_seconds: 0 })
+      });
+      const data = await res.json();
+      const box = document.getElementById(`result-${did}`);
+      box.className = data.is_correct
+        ? 'rounded-xl p-4 text-sm space-y-2 bg-emerald-500/10 border border-emerald-500/30 text-emerald-200'
+        : 'rounded-xl p-4 text-sm space-y-2 bg-rose-500/10 border border-rose-500/30 text-rose-200';
+      box.innerHTML = `
+        <div class="font-semibold">
+          ${data.is_correct ? 'Correct!' : 'Incorrect'} — Answer: <span class="underline">${data.correct_answer}</span>
+          • Status: <span class="uppercase">${data.status}</span> (streak ${data.review_streak})
+        </div>
+        ${data.solution_latex ? `<div class="text-slate-300 text-xs leading-relaxed whitespace-pre-wrap pt-1 border-t border-slate-700/60">${data.solution_latex}</div>` : ''}
+      `;
+      renderMath(box);
+
+      const statusBadge = document.getElementById(`status-${did}`);
+      if (statusBadge) {
+        statusBadge.textContent = `${data.status} (streak ${data.review_streak})`;
+      }
+      loadFilters();
+    }
+
+    subjectEl.addEventListener('change', () => { populateChapters(); loadDoubts(true); });
+    chapterEl.addEventListener('change', () => { populateTopics(); loadDoubts(true); });
+    topicEl.addEventListener('change', () => loadDoubts(true));
+    yearEl.addEventListener('change', () => loadDoubts(true));
+    diffEl.addEventListener('change', () => loadDoubts(true));
+    typeEl.addEventListener('change', () => loadDoubts(true));
+    statusEl.addEventListener('change', () => loadDoubts(true));
+    tagEl.addEventListener('change', () => loadDoubts(true));
+    orderEl.addEventListener('change', () => loadDoubts(true));
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      subjectEl.value = '';
+      populateChapters();
+      yearEl.value = '';
+      diffEl.value = '';
+      typeEl.value = '';
+      statusEl.value = 'all';
+      tagEl.value = '';
+      orderEl.value = 'fifo';
+      loadDoubts(true);
+    });
+    document.getElementById('prevBtn').addEventListener('click', () => {
+      if (currentOffset >= PAGE_SIZE) { currentOffset -= PAGE_SIZE; loadDoubts(false); }
+    });
+    document.getElementById('nextBtn').addEventListener('click', () => {
+      if (currentOffset + PAGE_SIZE < totalMatching) { currentOffset += PAGE_SIZE; loadDoubts(false); }
+    });
+
+    loadFilters().then(() => loadDoubts(true));
+  </script>
+</body>
+</html>
