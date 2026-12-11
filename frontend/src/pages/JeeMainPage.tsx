@@ -23,6 +23,7 @@ import '../styles/jeeMainPractice.css';
 
 interface JeeMainPageProps {
   onBack?: () => void;
+  initialTab?: 'practice' | 'doubts';
 }
 
 const PAGE_SIZE = 10;
@@ -44,8 +45,12 @@ function loadLocalAttempts(): AttemptMap {
   }
 }
 
-export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack }) => {
-  const [activeTab, setActiveTab] = useState<'practice' | 'doubts'>('practice');
+export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = 'practice' }) => {
+  const [activeTab, setActiveTab] = useState<'practice' | 'doubts'>(initialTab);
+
+  useEffect(() => {
+    setActiveTab(initialTab);
+  }, [initialTab]);
 
   // Shared Doubt IDs for badges
   const [doubtIds, setDoubtIds] = useState<Set<string>>(new Set());

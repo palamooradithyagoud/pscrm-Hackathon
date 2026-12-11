@@ -66,10 +66,11 @@ const GOAL_MILESTONES: Array<{ id: string; Icon: React.FC<{ size?: number; class
 
 interface GetStartedPageProps {
   onOpenJeeMain?: () => void;
+  onOpenDoubts?: () => void;
 }
 
 /** Layout-only mobile design shell rendered at /get-started. */
-export const GetStartedPage: React.FC<GetStartedPageProps> = ({ onOpenJeeMain }) => {
+export const GetStartedPage: React.FC<GetStartedPageProps> = ({ onOpenJeeMain, onOpenDoubts }) => {
   const [activeTab, setActiveTab] = useState<DockTab>('home');
   const [showStickyPill, setShowStickyPill] = useState(false);
   const [ntaFilled, setNtaFilled] = useState(false);
@@ -387,7 +388,13 @@ export const GetStartedPage: React.FC<GetStartedPageProps> = ({ onOpenJeeMain })
                     aria-label={label}
                     aria-current={isActive ? 'page' : undefined}
                     className={`gs-dock-slot ${isActive ? 'gs-dock-slot--active' : ''}`}
-                    onClick={() => setActiveTab(id)}
+                    onClick={() => {
+                      if (id === 'doubts' && onOpenDoubts) {
+                        onOpenDoubts();
+                        return;
+                      }
+                      setActiveTab(id);
+                    }}
                   >
                     <motion.span
                       className="gs-dock-icon"

@@ -17,6 +17,7 @@ import { JeeMainPage } from './pages/JeeMainPage';
 
 const GET_STARTED_PATH = '/get-started';
 const JEE_MAIN_PATH = '/jee-main';
+const DOUBTS_PATH = '/doubts';
 const DEFAULT_TITLE = 'RankUp — India’s First Personalized Practicing Platform';
 
 const normalizePath = (pathname: string) => pathname.replace(/\/+$/, '') || '/';
@@ -40,6 +41,8 @@ export function App() {
       document.title = 'Get Started — RankUp';
     } else if (path === JEE_MAIN_PATH) {
       document.title = 'JEE Main — RankUp';
+    } else if (path === DOUBTS_PATH) {
+      document.title = 'Doubt Queue — RankUp';
     } else {
       document.title = DEFAULT_TITLE;
     }
@@ -56,11 +59,20 @@ export function App() {
   }, []);
 
   if (path === GET_STARTED_PATH) {
-    return <GetStartedPage onOpenJeeMain={() => navigateTo(JEE_MAIN_PATH)} />;
+    return (
+      <GetStartedPage
+        onOpenJeeMain={() => navigateTo(JEE_MAIN_PATH)}
+        onOpenDoubts={() => navigateTo(DOUBTS_PATH)}
+      />
+    );
   }
 
   if (path === JEE_MAIN_PATH) {
-    return <JeeMainPage onBack={() => navigateTo(GET_STARTED_PATH)} />;
+    return <JeeMainPage initialTab="practice" onBack={() => navigateTo(GET_STARTED_PATH)} />;
+  }
+
+  if (path === DOUBTS_PATH) {
+    return <JeeMainPage initialTab="doubts" onBack={() => navigateTo(GET_STARTED_PATH)} />;
   }
 
   return (
