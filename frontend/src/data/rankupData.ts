@@ -77,25 +77,33 @@ export const HERO_DATA = {
   primaryCta: 'Explore Courses',
   secondaryCta: 'How It Works',
   description:
-    'Learn in-demand skills, explore new possibilities, and turn your ambitions into real-world achievements with RankUp. Your next opportunity starts with what you learn today.',
+    'Crack JEE, NEET, CETs, NDA, and SSC with adaptive mock tests, smart error tracking, and personalized daily practice tailored to your target rank.',
   photoUrl:
     'https://framerusercontent.com/images/QG7c5ASqRlyvDSv7YPkF86Uf3UE.jpg?width=2000&height=1333',
   openHighlight: {
-    badge: '01',
-    title: 'Self-Paced Learning',
-    subtitle: 'Learn at your own pace. Grow at your own speed.',
-    chipLabel: 'Expert-led',
-    avatars: [
-      'https://framerusercontent.com/images/t4lLpMhfr6G9lB0jRfuq6NXJLJA.jpg?width=1200&height=1200',
-      'https://framerusercontent.com/images/wHEFUGSsI6sNIKJGlRhQrcUIoM.jpg?width=1200&height=1200',
-      'https://framerusercontent.com/images/9QB4mLUruYLqxnWzTG8EPA2irK0.jpg?width=1200&height=1200',
-      'https://framerusercontent.com/images/t4lLpMhfr6G9lB0jRfuq6NXJLJA.jpg?width=1200&height=1200',
+    title: 'Learn and Practice on Your Own',
+    subtitle: 'Practice topic-by-topic with smart adaptive tests at your own pace.',
+    chipLabel: 'Self-paced',
+    examLogos: [
+      { name: 'JEE Main', logoUrl: '/exam-logos/nta-gov.png' },
+      { name: 'JEE Advanced', logoUrl: '/exam-logos/jee-advanced-emblem.png' },
+      { name: 'NEET', logoUrl: '/exam-logos/neet-nmc.png' },
+      { name: 'NDA', logoUrl: '/exam-logos/nda.svg' },
     ],
   },
-  statHighlights: [
-    { badge: '02', value: 10, suffix: 'K+', label: 'Active Learners*' },
-    { badge: '03', value: 250, suffix: '+', label: 'Expert-Led Courses*' },
-    { badge: '04', value: 95, suffix: '%', label: 'Learner Satisfaction*' },
+  featureHighlights: [
+    {
+      title: 'Active Roadmaps',
+      subtitle: 'Step-by-step exam milestones',
+    },
+    {
+      title: 'Expert Courses of the Domain',
+      subtitle: 'Focused subject mastery',
+    },
+    {
+      title: 'Scroll and Learn',
+      subtitle: 'Quick visual concept cards',
+    },
   ],
 };
 

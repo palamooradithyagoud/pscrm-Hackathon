@@ -580,21 +580,28 @@
 .highlight-avatars {
   display: flex;
   align-items: center;
+  gap: 6px;
 }
 
 .highlight-avatar {
   width: 30px;
   height: 30px;
   border-radius: 100px;
-  border: 2px solid var(--token-surface-white);
+  background-color: var(--token-surface-fog);
+  border: 1px solid rgba(23, 23, 23, 0.08);
+  padding: 4px;
   overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   flex: none;
 }
 
 .highlight-avatar img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  display: block;
 }
 
 .highlight-stat-card {
@@ -613,8 +620,17 @@
   flex: 1 0 0px;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
   min-width: 0;
+}
+
+.highlight-feature-title {
+  font-family: var(--font-sans);
+  font-size: 16.5px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.2em;
+  color: var(--token-ink);
 }
 
 .highlight-counter {

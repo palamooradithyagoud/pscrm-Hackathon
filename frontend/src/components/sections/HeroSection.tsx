@@ -6,7 +6,6 @@ import {
   BlurCharacters,
   BlurWords,
   Chip,
-  Counter,
   Eyebrow,
   LEROVA_EASE,
   RollButton,
@@ -91,7 +90,7 @@ export const HeroSection: React.FC = () => {
           </motion.div>
 
           <div className="hero-highlights">
-            {/* Highlight 01 Open Card */}
+            {/* Primary Open Highlight Card */}
             <motion.div
               className="highlight-card-open"
               initial={prefersReduced ? false : { opacity: 0.001, y: 40 }}
@@ -99,7 +98,6 @@ export const HeroSection: React.FC = () => {
               transition={{ delay: 0.7, duration: 0.9, ease: LEROVA_EASE }}
             >
               <div className="highlight-head">
-                <span className="highlight-badge">{HERO_DATA.openHighlight.badge}</span>
                 <p
                   className="preset-h5-label"
                   style={{ flex: '1 0 0px', color: 'var(--token-ink)' }}
@@ -115,9 +113,9 @@ export const HeroSection: React.FC = () => {
 
               <div className="highlight-learners">
                 <div className="highlight-avatars">
-                  {HERO_DATA.openHighlight.avatars.map((src, idx) => (
-                    <div key={idx} className="highlight-avatar">
-                      <img src={src} alt="" />
+                  {HERO_DATA.openHighlight.examLogos.map((exam) => (
+                    <div key={exam.name} className="highlight-avatar" title={exam.name}>
+                      <img src={exam.logoUrl} alt={exam.name} loading="eager" decoding="sync" />
                     </div>
                   ))}
                 </div>
@@ -125,25 +123,19 @@ export const HeroSection: React.FC = () => {
               </div>
             </motion.div>
 
-            {/* Highlights 02, 03, 04 Stat Cards */}
-            {HERO_DATA.statHighlights.map((stat, idx) => (
+            {/* Feature Cards */}
+            {HERO_DATA.featureHighlights.map((item, idx) => (
               <motion.div
-                key={stat.badge}
+                key={item.title}
                 className="highlight-stat-card"
                 initial={prefersReduced ? false : { opacity: 0.001, y: 40 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.78 + idx * 0.08, duration: 0.9, ease: LEROVA_EASE }}
               >
-                <span className="highlight-badge">{stat.badge}</span>
                 <div className="highlight-stat-copy">
-                  <Counter
-                    value={stat.value}
-                    suffix={stat.suffix}
-                    duration={1.8}
-                    className="highlight-counter"
-                  />
+                  <p className="highlight-feature-title">{item.title}</p>
                   <p className="preset-body-sm" style={{ color: 'var(--token-muted-slate)' }}>
-                    {stat.label}
+                    {item.subtitle}
                   </p>
                 </div>
                 <PlusIcon size={14} color="#8e8e93" />
