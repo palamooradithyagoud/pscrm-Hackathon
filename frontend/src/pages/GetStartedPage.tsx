@@ -50,10 +50,15 @@ const GOAL_MILESTONES: Array<{ id: string; Icon: React.FC<{ size?: number; class
 interface GetStartedPageProps {
   onOpenJeeMain?: () => void;
   onOpenDoubts?: () => void;
+  onOpenFlashCards?: () => void;
 }
 
 /** Layout-only mobile design shell rendered at /get-started. */
-export const GetStartedPage: React.FC<GetStartedPageProps> = ({ onOpenJeeMain, onOpenDoubts }) => {
+export const GetStartedPage: React.FC<GetStartedPageProps> = ({
+  onOpenJeeMain,
+  onOpenDoubts,
+  onOpenFlashCards,
+}) => {
   const [activeTab, setActiveTab] = useState<DockTab>('home');
   const [showStickyPill, setShowStickyPill] = useState(false);
   const [ntaFilled, setNtaFilled] = useState(false);
@@ -88,6 +93,14 @@ export const GetStartedPage: React.FC<GetStartedPageProps> = ({ onOpenJeeMain, o
     ntaTimerRef.current = window.setTimeout(() => {
       onOpenJeeMain();
     }, 420);
+  };
+
+  const handleFlashCardsClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (!onOpenFlashCards || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+      return;
+    }
+    e.preventDefault();
+    onOpenFlashCards();
   };
 
   useMotionValueEvent(scrollY, 'change', (latest) => {
@@ -333,7 +346,12 @@ export const GetStartedPage: React.FC<GetStartedPageProps> = ({ onOpenJeeMain, o
                   </div>
                   <span className="gs-tile-label">Trends</span>
                 </div>
-                <div className="gs-tile-slot">
+                <a
+                  href="/flash-cards"
+                  className="gs-tile-slot gs-tile-slot--link"
+                  onClick={handleFlashCardsClick}
+                  aria-label="Open Flash Cards"
+                >
                   <div className="gs-tile-box">
                     <img
                       src="/feature-art/flash-cards.png"
@@ -342,7 +360,7 @@ export const GetStartedPage: React.FC<GetStartedPageProps> = ({ onOpenJeeMain, o
                     />
                   </div>
                   <span className="gs-tile-label">Flash Cards</span>
-                </div>
+                </a>
                 <div className="gs-tile-slot">
                   <div className="gs-tile-box">
                     <img

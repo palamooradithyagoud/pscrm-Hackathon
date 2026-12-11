@@ -24,17 +24,26 @@ export const MathText: React.FC<MathTextProps> = ({ text, className = '' }) => {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    el.textContent = text;
-    if (window.renderMathInElement) {
-      window.renderMathInElement(el, {
-        delimiters: [
-          { left: '$$', right: '$$', display: true },
-          { left: '$', right: '$', display: false },
-          { left: '\\(', right: '\\)', display: false },
-          { left: '\\[', right: '\\]', display: true },
-        ],
-        throwOnError: false,
-      });
+
+    const renderMath = () => {
+      el.textContent = text;
+      if (window.renderMathInElement) {
+        window.renderMathInElement(el, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false },
+            { left: '\\(', right: '\\)', display: false },
+            { left: '\\[', right: '\\]', display: true },
+          ],
+          throwOnError: false,
+        });
+      }
+    };
+
+    renderMath();
+    if (!window.renderMathInElement) {
+      window.addEventListener('load', renderMath, { once: true });
+      return () => window.removeEventListener('load', renderMath);
     }
   }, [text]);
 
