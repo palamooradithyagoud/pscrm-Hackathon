@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { CategoriesSection } from './components/sections/CategoriesSection';
 import { CoursesSection } from './components/sections/CoursesSection';
 import { ClosingCtaSection, NewsletterSection } from './components/sections/CtaAndNewsletter';
@@ -12,13 +12,48 @@ import { PreviewModal } from './components/ui/PreviewModal';
 import { TestimonialsSection } from './components/sections/TestimonialsSection';
 import { WhySection } from './components/sections/WhySection';
 import { CourseItem } from './data/rankupData';
+import { GetStartedPage } from './pages/GetStartedPage';
+
+const GET_STARTED_PATH = '/get-started';
+const DEFAULT_TITLE = 'RankUp — India’s First Personalized Practicing Platform';
+
+const normalizePath = (pathname: string) => pathname.replace(/\/+$/, '') || '/';
 
 export function App() {
+  const [path, setPath] = useState(() => normalizePath(window.location.pathname));
   const [preview, setPreview] = useState<{ kind: 'course'; item: CourseItem } | null>(null);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      setPreview(null);
+      setPath(normalizePath(window.location.pathname));
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  useEffect(() => {
+    document.title = path === GET_STARTED_PATH ? 'Get Started — RankUp' : DEFAULT_TITLE;
+  }, [path]);
+
+  const navigateTo = useCallback((nextPath: string) => {
+    const normalized = normalizePath(nextPath);
+    if (normalized !== normalizePath(window.location.pathname)) {
+      window.history.pushState({}, '', normalized);
+    }
+    setPreview(null);
+    setPath(normalized);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, []);
+
+  if (path === GET_STARTED_PATH) {
+    return <GetStartedPage />;
+  }
 
   return (
     <div className="page-shell">
-      <Navbar />
+      <Navbar onGetStarted={() => navigateTo(GET_STARTED_PATH)} />
 
       <main className="page-column">
         <HeroSection />

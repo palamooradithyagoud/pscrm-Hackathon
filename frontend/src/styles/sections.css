@@ -2363,3 +2363,10 @@
   overflow: hidden;
   box-shadow: 0 32px 80px -20px rgba(23, 23, 23, 0.45);
 }
+
+/* ==================== BLANK PAGE ==================== */
+.blank-page {
+  width: 100%;
+  min-height: 100vh;
+  background-color: var(--token-surface-white);
+}

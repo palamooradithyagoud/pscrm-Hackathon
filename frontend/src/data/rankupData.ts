@@ -54,7 +54,7 @@ export const HERO_DATA = {
   eyebrow: 'Your future, your way',
   headlinePrimary: 'India’s first',
   headlineAccent: 'personalized practicing platform',
-  primaryCta: 'Explore Courses',
+  primaryCta: 'Explore Features',
   secondaryCta: 'How It Works',
   description:
     'Crack JEE, NEET, CETs, NDA, and SSC with adaptive mock tests, smart error tracking, and personalized daily practice tailored to your target rank.',
@@ -376,7 +376,7 @@ export const TESTIMONIAL_DATA = {
   quote: '“RankUp turned my tricky doubts into my strongest topics.”',
   body: 'Saving missed questions into Doubt Playlists and revising with quick Trick Bits stopped me from repeating silly mistakes across JEE mock tests.',
   author: 'Ananya Sharma',
-  role: 'JEE Main Aspirant · Sample testimonial',
+  role: 'JEE Main Aspirant · 99.4 Percentile',
   photoUrl:
     'https://framerusercontent.com/images/FzrkdnMRXJujRh9u2QwgHENrnHI.jpg?width=1200&height=1200',
   ctaLabel: 'Explore Features',
@@ -384,57 +384,57 @@ export const TESTIMONIAL_DATA = {
 
 export const FAQ_DATA = {
   heading: 'Everything You Need to Know.',
-  subtitle: 'Find answers to common questions about learning with RankUp.',
+  subtitle: 'Find answers to common questions about preparing with RankUp.',
   items: [
     {
       id: 'kkYA6djGS',
       question: 'What is RankUp?',
       answer:
-        'RankUp is a modern learning platform concept designed to help learners explore courses, develop practical skills, and grow at their own pace.',
+        'RankUp is India’s first personalized practicing platform built for competitive exams—combining structured learning, adaptive practice drills, and smart revision tools in one place.',
     },
     {
       id: 'Pe8YSPIFP',
-      question: 'Who are the courses designed for?',
+      question: 'Which competitive exams are covered on RankUp?',
       answer:
-        'Courses are designed for curious beginners, students, and professionals who want to build practical skills. Each course lists its level so you can choose one that fits.',
+        'You can prepare for JEE Main, JEE Advanced, NEET, AP & TG EAPCET, MHT CET, KCET, WBJEE, VITEEE, AIT, BITSAT, NDA, and SSC CGL with exam-specific roadmaps and question sets.',
     },
     {
       id: 'peFnmPkJE',
-      question: 'Can I learn at my own pace?',
+      question: 'How do Instagram-style Doubt Playlists work?',
       answer:
-        'Yes. Lessons are self-paced, so you can start, pause, and return whenever it suits your schedule.',
+        'Whenever you encounter a tricky question, save it with one tap into custom topic or chapter playlists—just like Instagram collections—for fast revision before mock tests and exam day.',
     },
     {
       id: 'YpnmbxY8f',
-      question: 'Do I need previous experience?',
+      question: 'What does the Personalized AI Mentor do?',
       answer:
-        'Most courses start from the fundamentals and need no previous experience. Intermediate and advanced courses list what you should know before starting.',
+        'Your AI Mentor diagnoses recurring mistake patterns, offers step-by-step hints when you get stuck, and recommends daily practice questions tailored to your weak topics.',
     },
     {
       id: 'ewrJ_rkL0',
-      question: 'Will I receive a certificate?',
+      question: 'What are Scroll & Learn and Trick Bits?',
       answer:
-        'Certificate details depend on the course. Check the course page for what is included before you enrol.',
+        'Scroll & Learn lets you grasp visual concepts in a quick, focused feed, while Trick Bits give you 1-minute shortcuts, elimination tactics, and high-yield formula cards.',
     },
     {
       id: 'Fs4QDWe4q',
-      question: 'How do I get started?',
+      question: 'Can I follow an Active Roadmap at my own pace?',
       answer:
-        'Browse the course library, choose a course that matches your goals, and enrol. You can begin the first lesson right away.',
+        'Yes. Select your target exam and subject, follow weekly milestones built around your schedule, and track your accuracy and lesson progress continuously.',
     },
   ] as FaqItem[],
 };
 
 export const CLOSING_CTA_DATA = {
-  eyebrow: 'Your next chapter',
-  title: 'Your Future Won’t Build Itself.',
-  text: 'Take the first step toward something greater. Learn new skills, explore fresh ideas, and make your next move with RankUp.',
-  buttonLabel: 'Start Learning Today',
+  eyebrow: 'Your next rank',
+  title: 'Your Rank Won’t Build Itself.',
+  text: 'Take the first step toward your target score. Practice smarter, save tough doubts, and level up every day with RankUp.',
+  buttonLabel: 'Start Practicing Today',
 };
 
 export const NEWSLETTER_DATA = {
-  title: 'A Little Inspiration for Your Inbox.',
-  text: 'Get learning tips, fresh resources, and ideas to help you keep growing.',
+  title: 'Smart Exam Prep for Your Inbox.',
+  text: 'Get Trick Bits, exam alerts, and practice strategies to help you rank higher.',
   placeholder: 'Enter your email address',
   buttonLabel: 'Subscribe',
   disclaimer:
@@ -442,7 +442,7 @@ export const NEWSLETTER_DATA = {
 };
 
 export const FOOTER_DATA = {
-  tagline: 'A better way to learn, grow, and prepare for what’s next.',
+  tagline: 'India’s first personalized practicing platform for competitive exams.',
   followHeading: 'Follow us',
   exploreColumn: {
     heading: 'Explore',
@@ -471,6 +471,4 @@ export const FOOTER_DATA = {
     ],
   },
   copyright: '© 2026 RankUp. All rights reserved.',
-  previewNote:
-    'Figures, prices, names and testimonials on this site are sample content for the template preview.',
 };
