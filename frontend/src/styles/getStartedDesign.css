@@ -420,39 +420,15 @@
   overflow: hidden;
 }
 
-/* Secondary 2-Card Row */
-.gs-secondary-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-
-.gs-feature-card {
-  position: relative;
-  height: 92px;
-  border-radius: 18px;
-  background: #ffffff;
-  border: 1px solid rgba(23, 23, 23, 0.065);
-  box-shadow: 0 4px 16px rgba(23, 23, 23, 0.04);
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  padding: 12px;
-}
-
-.gs-feature-card--tinted {
-  background:
-    linear-gradient(180deg, rgba(242, 154, 201, 0.14) 0%, transparent 48%),
-    #ffffff;
-}
-
-.gs-feature-well {
-  width: 48px;
-  height: 48px;
-  border-radius: 999px;
-  background: radial-gradient(circle, rgba(242, 154, 201, 0.28) 0%, rgba(242, 154, 201, 0.08) 65%, transparent 100%);
-  border: 1px solid rgba(235, 134, 189, 0.28);
+.gs-card-corner-logo {
+  position: absolute;
+  right: 4px;
+  bottom: -14px;
+  width: 60px;
+  height: 60px;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
 }
 
 /* Horizontal Quick Tile Strip (4 visible + 5th peeking) */
@@ -489,59 +465,274 @@
   border-radius: 999px;
 }
 
-/* Lower Horizontal Section Rows */
-.gs-section-block {
+/* Full-Width Lilac Card Block (JEE Lesson Trends) */
+.gs-lilac-card {
+  width: 100%;
+  border-radius: 22px;
+  padding: 18px 0 16px 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding-top: 8px;
+  gap: 14px;
+  overflow: hidden;
+  background: linear-gradient(
+    160deg,
+    #ece8fe 0%,
+    #dcd5fb 54%,
+    #cfc8f9 100%
+  );
+  border: 1px solid rgba(139, 126, 224, 0.28);
+  box-shadow:
+    0 10px 26px rgba(130, 118, 210, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75);
 }
 
-.gs-section-rule {
+.gs-trends-header {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 10px;
-  padding: 0 2px;
+  padding: 0 16px;
 }
 
-.gs-section-line {
-  flex: 1;
-  height: 1px;
-  background: linear-gradient(90deg, rgba(23, 23, 23, 0.12) 0%, rgba(23, 23, 23, 0.03) 100%);
+.gs-trends-title-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
 }
 
-.gs-section-diamond {
-  width: 6px;
-  height: 6px;
-  transform: rotate(45deg);
-  background: rgba(235, 134, 189, 0.55);
+.gs-trends-eyebrow {
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: #2f2354;
+}
+
+.gs-trends-subject-btn {
+  margin-top: 2px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-serif);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: #1f163b;
+  padding: 0;
+  text-align: left;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.gs-trends-subject-name {
+  color: #5b3df5;
+}
+
+.gs-trends-chart-wrap {
   flex: none;
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 6px 12px rgba(82, 58, 168, 0.24));
+  -webkit-tap-highlight-color: transparent;
 }
 
-.gs-card-carousel {
+.gs-trend-chart-icon {
+  display: block;
+}
+
+.gs-trends-carousel {
   display: flex;
   gap: 12px;
   overflow-x: auto;
+  scroll-snap-type: x mandatory;
   scrollbar-width: none;
-  padding-bottom: 4px;
+  padding: 2px 16px 4px 16px;
 }
 
-.gs-card-carousel::-webkit-scrollbar {
+.gs-trends-carousel::-webkit-scrollbar {
   display: none;
 }
 
-.gs-wide-card {
-  flex: 0 0 68%;
-  height: 138px;
-  border-radius: 18px;
+.gs-trend-white-card {
+  flex: 0 0 74%;
+  scroll-snap-align: start;
   background: #ffffff;
-  border: 1px solid rgba(23, 23, 23, 0.065);
-  box-shadow: 0 4px 16px rgba(23, 23, 23, 0.04);
+  border-radius: 18px;
+  padding: 8px 8px 12px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 8px 22px rgba(74, 58, 148, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
-.gs-wide-card--blue,
-.gs-wide-card--amber {
-  background: #ffffff;
+.gs-trend-card-banner {
+  position: relative;
+  height: 118px;
+  border-radius: 13px;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  padding: 12px;
+}
+
+.gs-trend-card-banner::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(20, 14, 44, 0) 35%, rgba(20, 14, 44, 0.56) 100%);
+  pointer-events: none;
+}
+
+.gs-trend-motif {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.gs-trend-card-banner-copy {
+  position: relative;
+  z-index: 1;
+}
+
+.gs-trend-chapter-title {
+  font-family: var(--font-serif);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+}
+
+.gs-trend-chapter-sub {
+  margin-top: 3px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.gs-trend-card-meta {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 4px;
+}
+
+.gs-trend-meta-left {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.gs-trend-code {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #171717;
+}
+
+.gs-trend-shifts {
+  font-size: 11px;
+  font-weight: 500;
+  color: #6b6b76;
+}
+
+.gs-trend-yield {
+  margin-top: 3px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.gs-trend-yield--up {
+  color: #15803d;
+}
+
+.gs-trend-yield--down {
+  color: #c7006d;
+}
+
+.gs-trend-meta-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+}
+
+.gs-trend-delta {
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.gs-trend-delta--up {
+  color: #15803d;
+}
+
+.gs-trend-delta--down {
+  color: #c7006d;
+}
+
+.gs-trend-weights {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.gs-trend-prev {
+  font-size: 11px;
+  font-weight: 500;
+  color: #8e8e98;
+  text-decoration: line-through;
+}
+
+.gs-trend-curr {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #171717;
+}
+
+.gs-trends-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding-top: 2px;
+}
+
+.gs-trends-count {
+  font-size: 11px;
+  font-weight: 700;
+  color: #2b1f52;
+  background: rgba(255, 255, 255, 0.88);
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(114, 98, 204, 0.2);
+}
+
+.gs-trends-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.gs-trends-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(43, 31, 82, 0.22);
+  transition: width 0.2s ease, background-color 0.2s ease;
+}
+
+.gs-trends-dot--active {
+  width: 12px;
+  background: #2b1f52;
 }
 
 /* ==================== FLOATING BOTTOM DOCK ==================== */

@@ -16,6 +16,7 @@ import {
   SegmentedGoalRing,
   TrophyIcon,
 } from '../components/ui/Icons';
+import { JeeLessonTrendsCard } from '../components/ui/JeeLessonTrendsCard';
 import '../styles/getStartedDesign.css';
 
 // .gs-hero (380px) - .gs-sheet overlap (24px) - .gs-sticky-header height (84px) = 272px
@@ -187,19 +188,15 @@ export const GetStartedPage: React.FC = () => {
             </div>
 
             <div className="gs-bento-col gs-bento-col--right">
+              <div className="gs-card">
+                <img
+                  src="/exam-logos/nta-gov.png"
+                  alt="NTA"
+                  className="gs-card-corner-logo"
+                />
+              </div>
               <div className="gs-card" />
               <div className="gs-card" />
-              <div className="gs-card" />
-            </div>
-          </div>
-
-          {/* Secondary 2-Card Row */}
-          <div className="gs-secondary-row">
-            <div className="gs-feature-card">
-              <div className="gs-feature-well" />
-            </div>
-            <div className="gs-feature-card gs-feature-card--tinted">
-              <div className="gs-feature-well" />
             </div>
           </div>
 
@@ -222,41 +219,8 @@ export const GetStartedPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Lower Section Row 1 */}
-          <div className="gs-section-block">
-            <div className="gs-section-rule">
-              <span className="gs-section-diamond" />
-              <span className="gs-section-line" />
-            </div>
-            <div className="gs-card-carousel">
-              <div className="gs-wide-card" />
-              <div className="gs-wide-card gs-wide-card--blue" />
-            </div>
-          </div>
-
-          {/* Lower Section Row 2 */}
-          <div className="gs-section-block">
-            <div className="gs-section-rule">
-              <span className="gs-section-diamond" />
-              <span className="gs-section-line" />
-            </div>
-            <div className="gs-card-carousel">
-              <div className="gs-wide-card gs-wide-card--amber" />
-              <div className="gs-wide-card gs-wide-card--blue" />
-            </div>
-          </div>
-
-          {/* Lower Section Row 3 */}
-          <div className="gs-section-block">
-            <div className="gs-section-rule">
-              <span className="gs-section-diamond" />
-              <span className="gs-section-line" />
-            </div>
-            <div className="gs-card-carousel">
-              <div className="gs-wide-card gs-wide-card--blue" />
-              <div className="gs-wide-card" />
-            </div>
-          </div>
+          {/* JEE Lesson Trends Lilac Module */}
+          <JeeLessonTrendsCard />
         </section>
 
         {/* Floating Bottom Pill Dock & Action Orb */}
