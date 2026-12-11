@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion, useMotionValueEvent, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import {
   ArrowRightCircleIcon,
@@ -40,12 +40,40 @@ const GOAL_MILESTONES: Array<{ id: string; Icon: React.FC<{ size?: number; class
   { id: 'stage-5', Icon: MilestoneFlagIcon },
 ];
 
+interface GetStartedPageProps {
+  onOpenJeeMain?: () => void;
+}
+
 /** Layout-only mobile design shell rendered at /get-started. */
-export const GetStartedPage: React.FC = () => {
+export const GetStartedPage: React.FC<GetStartedPageProps> = ({ onOpenJeeMain }) => {
   const [activeTab, setActiveTab] = useState<DockTab>('home');
   const [showStickyPill, setShowStickyPill] = useState(false);
+  const [ntaFilled, setNtaFilled] = useState(false);
+  const ntaTimerRef = useRef<number | null>(null);
   const prefersReduced = useReducedMotion();
   const { scrollY } = useScroll();
+
+  useEffect(() => {
+    return () => {
+      if (ntaTimerRef.current !== null) {
+        window.clearTimeout(ntaTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleNtaCardClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (!onOpenJeeMain || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+      return;
+    }
+    e.preventDefault();
+    if (ntaFilled) {
+      return;
+    }
+    setNtaFilled(true);
+    ntaTimerRef.current = window.setTimeout(() => {
+      onOpenJeeMain();
+    }, 420);
+  };
 
   useMotionValueEvent(scrollY, 'change', (latest) => {
     const next = latest >= 200;
@@ -179,24 +207,35 @@ export const GetStartedPage: React.FC = () => {
         </section>
 
         {/* Overlapping Curved Light Sheet */}
-        <section className="gs-sheet" aria-hidden="true">
-          {/* Asymmetric 2-Column Bento Grid: 2 tall left + 3 stacked right */}
+        <section className="gs-sheet">
+          {/* Asymmetric 2-Column Bento Grid: 1 big left square + 2 horizontal right */}
           <div className="gs-bento-grid">
             <div className="gs-bento-col gs-bento-col--left">
-              <div className="gs-card" />
-              <div className="gs-card" />
+              <div className="gs-card gs-card--featured" />
             </div>
 
             <div className="gs-bento-col gs-bento-col--right">
-              <div className="gs-card">
+              <a
+                href="/jee-main"
+                aria-label="Open JEE Main"
+                className={`gs-card gs-card--nta ${ntaFilled ? 'gs-card--nta--filled' : ''}`}
+                onClick={handleNtaCardClick}
+              >
+                <span className="gs-card-nta-title">JEE MAIN</span>
                 <img
                   src="/exam-logos/nta-gov.png"
                   alt="NTA"
                   className="gs-card-corner-logo"
                 />
+              </a>
+              <div className="gs-card gs-card--courses">
+                <span className="gs-card-courses-title">Learn</span>
+                <img
+                  src="/feature-art/courses-cap-book.png"
+                  alt="Learn"
+                  className="gs-card-courses-art"
+                />
               </div>
-              <div className="gs-card" />
-              <div className="gs-card" />
             </div>
           </div>
 

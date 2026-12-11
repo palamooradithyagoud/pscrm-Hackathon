@@ -20,6 +20,10 @@
   box-shadow: 0 12px 48px rgba(23, 23, 23, 0.12);
 }
 
+.gs-phone-shell--blank {
+  background-color: #ffffff;
+}
+
 /* ==================== STICKY TOP HEADER ==================== */
 .gs-sticky-header {
   position: fixed;
@@ -384,16 +388,18 @@
   border-top-left-radius: 24px;
   border-top-right-radius: 24px;
   border-top: 1px solid rgba(255, 255, 255, 0.9);
-  padding: 16px 14px 120px 14px;
+  padding: 16px 14px 180px 14px;
+  padding: 16px 14px 210px 14px;
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
 
-/* Asymmetric 2-Column Bento Grid: 2 tall left + 3 stacked right */
+/* Asymmetric 2-Column Bento Grid: 1 big left square + 2 horizontal right */
 .gs-bento-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1.12fr 0.88fr;
+  grid-template-columns: 1.04fr 0.96fr;
   gap: 10px;
   align-items: stretch;
 }
@@ -404,11 +410,11 @@
 }
 
 .gs-bento-col--left {
-  grid-template-rows: repeat(2, minmax(150px, 1fr));
+  grid-template-rows: minmax(178px, 1fr);
 }
 
 .gs-bento-col--right {
-  grid-template-rows: repeat(3, minmax(96px, 1fr));
+  grid-template-rows: repeat(2, minmax(84px, 1fr));
 }
 
 .gs-card {
@@ -423,12 +429,102 @@
 .gs-card-corner-logo {
   position: absolute;
   right: 4px;
-  bottom: -14px;
-  width: 60px;
-  height: 60px;
+  bottom: -12px;
+  width: 52px;
+  height: 52px;
   object-fit: contain;
   pointer-events: none;
   user-select: none;
+  z-index: 2;
+  transition: filter 0.3s ease, transform 0.3s ease;
+}
+
+.gs-card--nta {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 11px 13px;
+  cursor: pointer;
+  isolation: isolate;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.gs-card--courses {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 11px 13px;
+}
+
+.gs-card-courses-title {
+  position: relative;
+  z-index: 2;
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  color: #171717;
+}
+
+.gs-card-courses-art {
+  position: absolute;
+  right: -8px;
+  bottom: -14px;
+  width: 78px;
+  height: auto;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  z-index: 1;
+}
+
+.gs-card-nta-title {
+  position: relative;
+  z-index: 2;
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  color: #171717;
+  transition: color 0.25s ease;
+}
+
+.gs-card--nta::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(135deg,
+      #ff9400 0%,
+      #ffb443 32%,
+      #fff7eb 50%,
+      #4cc25c 68%,
+      #008a0e 100%);
+  clip-path: circle(0% at 86% 86%);
+  transition: clip-path 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 1;
+}
+
+.gs-card--nta:active::before,
+.gs-card--nta--filled::before {
+  clip-path: circle(165% at 86% 86%);
+}
+
+.gs-card--nta:active .gs-card-nta-title,
+.gs-card--nta--filled .gs-card-nta-title {
+  color: #ffffff;
+}
+
+.gs-card--nta:active .gs-card-corner-logo,
+.gs-card--nta--filled .gs-card-corner-logo {
+  transform: scale(1.04);
+  filter:
+    drop-shadow(0 0 2px rgba(255, 255, 255, 0.95)) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.16));
+}
+
+.gs-card--nta:focus-visible {
+  outline: 2px solid #ff9400;
+  outline-offset: 2px;
 }
 
 /* Horizontal Quick Tile Strip (4 visible + 5th peeking) */
@@ -474,12 +570,10 @@
   flex-direction: column;
   gap: 14px;
   overflow: hidden;
-  background: linear-gradient(
-    160deg,
-    #ece8fe 0%,
-    #dcd5fb 54%,
-    #cfc8f9 100%
-  );
+  background: linear-gradient(160deg,
+      #ece8fe 0%,
+      #dcd5fb 54%,
+      #cfc8f9 100%);
   border: 1px solid rgba(139, 126, 224, 0.28);
   box-shadow:
     0 10px 26px rgba(130, 118, 210, 0.14),

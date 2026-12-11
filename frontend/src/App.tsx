@@ -13,8 +13,10 @@ import { TestimonialsSection } from './components/sections/TestimonialsSection';
 import { WhySection } from './components/sections/WhySection';
 import { CourseItem } from './data/rankupData';
 import { GetStartedPage } from './pages/GetStartedPage';
+import { JeeMainPage } from './pages/JeeMainPage';
 
 const GET_STARTED_PATH = '/get-started';
+const JEE_MAIN_PATH = '/jee-main';
 const DEFAULT_TITLE = 'RankUp — India’s First Personalized Practicing Platform';
 
 const normalizePath = (pathname: string) => pathname.replace(/\/+$/, '') || '/';
@@ -34,7 +36,13 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    document.title = path === GET_STARTED_PATH ? 'Get Started — RankUp' : DEFAULT_TITLE;
+    if (path === GET_STARTED_PATH) {
+      document.title = 'Get Started — RankUp';
+    } else if (path === JEE_MAIN_PATH) {
+      document.title = 'JEE Main — RankUp';
+    } else {
+      document.title = DEFAULT_TITLE;
+    }
   }, [path]);
 
   const navigateTo = useCallback((nextPath: string) => {
@@ -48,7 +56,11 @@ export function App() {
   }, []);
 
   if (path === GET_STARTED_PATH) {
-    return <GetStartedPage />;
+    return <GetStartedPage onOpenJeeMain={() => navigateTo(JEE_MAIN_PATH)} />;
+  }
+
+  if (path === JEE_MAIN_PATH) {
+    return <JeeMainPage />;
   }
 
   return (
