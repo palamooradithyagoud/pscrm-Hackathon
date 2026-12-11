@@ -2,29 +2,14 @@
 
 from __future__ import annotations
 
-import sys
-from pathlib import Path
-
-import pytest
 from fastapi.testclient import TestClient
 
-BACKEND_DIR = Path(__file__).resolve().parent.parent
-if str(BACKEND_DIR) not in sys.path:
-    sys.path.insert(0, str(BACKEND_DIR))
-
-from app.main import app  # noqa: E402
-from app.routers.pyqs import _check_answer  # noqa: E402
-from app.services.analytics import (  # noqa: E402
+from app.routers.pyqs import _check_answer
+from app.services.analytics import (
     classify_behavior_tag,
     classify_mastery_tier,
     compute_ema_mastery,
 )
-
-
-@pytest.fixture(scope="module")
-def client() -> TestClient:
-    with TestClient(app) as c:
-        yield c
 
 
 def test_health_endpoint(client: TestClient) -> None:
