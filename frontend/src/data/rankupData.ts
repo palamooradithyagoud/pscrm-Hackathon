@@ -72,8 +72,8 @@ export const NAV_LINKS: NavLinkItem[] = [
 
 export const HERO_DATA = {
   eyebrow: 'Your future, your way',
-  headlinePrimary: 'Build skills.',
-  headlineAccent: 'unlock your potential.',
+  headlinePrimary: 'India’s first',
+  headlineAccent: 'personalized practicing platform',
   primaryCta: 'Explore Courses',
   secondaryCta: 'How It Works',
   description:
