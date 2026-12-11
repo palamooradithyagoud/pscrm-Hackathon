@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 132" fill="none" aria-hidden="true">
+  <!-- Outer triangle frame returning along base cutouts into central T stem -->
+  <path
+    d="M90 8L12 122H58V101H77V122H103V101H122V122H168L90 8Z"
+    stroke="#0A289C"
+    stroke-width="6.5"
+    stroke-linejoin="round"
+    stroke-linecap="round"
+    fill="none"
+  />
+  <!-- White cutout separation around central T/I bar and side triangles -->
+  <path d="M90 28L62 72H118L90 28Z" fill="#0A289C" />
+  <path d="M55 79H125V98H103V122H77V98H55V79Z" fill="#0A289C" />
+  <path d="M50 79L31 106H50V79Z" fill="#0A289C" />
+  <path d="M130 79L149 106H130V79Z" fill="#0A289C" />
+</svg>

@@ -1,0 +1,303 @@
+/* Exact Manrope fontshare faces with OpenType feature support from lerova.framer.website */
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('https://framerusercontent.com/third-party-assets/fontshare/wf/2TYFCBHUANEXS6QGR5EQDUNAFH6LSWM3/AYNOU3VEA4LRTDNKJQUFNVNUTYSGOUOP/UXO4O7K2G3HI3D2VKD7UXVJVJD26P4BQ.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('https://framerusercontent.com/third-party-assets/fontshare/wf/BNWG6MUI4RTC6WEND2VPDH4MHMIVU3XZ/R5YXY5FMVG6PXU36GNEEA24MIPMEPGSM/CIM4KQCLZSMMLWPVH25IDDSTY4ENPHEY.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('https://framerusercontent.com/third-party-assets/fontshare/wf/6U2SGH566NSNERG6RGEV3DSNEK7DL2RF/JRDYRKMSAW2H35IWEQIPL67HAJQ35MG5/JNU3GNMUBPWW6V6JTED3S27XL5HN7NM5.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('https://framerusercontent.com/third-party-assets/fontshare/wf/NGBUP45ES3F7RD5XGKPEDJ6QEPO4TMOK/EXDVWJ2EDDVVV65UENMX33EDDYBX6OF7/6P4FPMFQH7CCC7RZ4UU4NKSGJ2RLF7V5.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url('https://framerusercontent.com/third-party-assets/fontshare/wf/7EWHG4AMROQSXDCQTDPGBVASATB7CED2/TJSQTK5FHJ2MYKML5IXF2G6YTGFJLTYL/K4ZMLVLHYIFVTTTWGVOTVGOFUUX7NVGI.woff2') format('woff2');
+}
+
+:root {
+  --token-bg-page: #eeeef0;
+  --token-surface-white: #ffffff;
+  --token-surface-fog: #f4f4f5;
+  --token-surface-mist: #e8e8eb;
+  --token-ink: #171717;
+  --token-ink-soft: #2b2b2d;
+  --token-muted-mid: #8e8e93;
+  --token-muted-slate: #5f5f66;
+  --token-muted-light: #9a9aa1;
+  --token-border-hairline: rgba(23, 23, 23, 0.09);
+  --token-ink-90: rgba(23, 23, 23, 0.9);
+  --token-white-18: rgba(255, 255, 255, 0.18);
+  --token-white-82: rgba(255, 255, 255, 0.82);
+  --token-white-56: rgba(255, 255, 255, 0.56);
+  --token-accent-orange: #ff5a2b;
+  --token-accent-magenta: #e6007e;
+  --token-accent-magenta-deep: #c7006d;
+  --token-tint-lavender: #cfcbfa;
+  --token-tint-mint: #bfe9d2;
+  --token-tint-butter: #ffe08a;
+  --token-star-gold: #f5b93a;
+  --token-success-green: #1f9d61;
+
+  --font-sans: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-serif: 'Bodoni Moda', Georgia, 'Times New Roman', serif;
+  --ot-features: 'blwf' on, 'cv03' on, 'cv04' on, 'cv09' on, 'cv11' on;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html {
+  scroll-behavior: smooth;
+  font-size: 16px;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--token-bg-page);
+  color: var(--token-ink);
+  font-family: var(--font-sans);
+  font-feature-settings: var(--ot-features);
+  overflow-x: hidden;
+}
+
+h1, h2, h3, h4, h5, h6, p, ul, li {
+  margin: 0;
+  padding: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font-family: inherit;
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+/* Typography presets matching Framer tokens verbatim */
+.preset-hero-display {
+  font-family: var(--font-sans);
+  font-feature-settings: var(--ot-features);
+  font-size: 150px;
+  font-weight: 500;
+  letter-spacing: -0.065em;
+  line-height: 0.9em;
+  color: var(--token-surface-white);
+  text-wrap: balance;
+}
+
+.preset-hero-serif {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 92px;
+  letter-spacing: -0.04em;
+  line-height: 1em;
+  color: var(--token-surface-white);
+}
+
+.preset-display-lg {
+  font-family: var(--font-sans);
+  font-feature-settings: var(--ot-features);
+  font-size: 68px;
+  font-weight: 500;
+  letter-spacing: -0.055em;
+  line-height: 1.02em;
+  color: var(--token-ink);
+  text-wrap: balance;
+}
+
+.preset-quote {
+  font-family: var(--font-sans);
+  font-feature-settings: var(--ot-features);
+  font-size: 50px;
+  font-weight: 400;
+  letter-spacing: -0.05em;
+  line-height: 1.16em;
+  color: var(--token-ink);
+  text-wrap: balance;
+}
+
+.preset-h2-section {
+  font-family: var(--font-sans);
+  font-feature-settings: var(--ot-features);
+  font-size: 46px;
+  font-weight: 400;
+  letter-spacing: -0.05em;
+  line-height: 1.12em;
+  color: var(--token-ink);
+  text-wrap: balance;
+}
+
+.preset-editorial {
+  font-family: var(--font-sans);
+  font-feature-settings: var(--ot-features);
+  font-size: 40px;
+  font-weight: 500;
+  letter-spacing: -0.045em;
+  line-height: 1.2em;
+  text-wrap: pretty;
+}
+
+.preset-h3-large {
+  font-family: var(--font-sans);
+  font-feature-settings: var(--ot-features);
+  font-size: 27px;
+  font-weight: 400;
+  letter-spacing: -0.04em;
+  line-height: 1.28em;
+  color: var(--token-ink);
+  text-wrap: pretty;
+}
+
+.preset-h3-card {
+  font-family: var(--font-sans);
+  font-feature-settings: var(--ot-features);
+  font-size: 21px;
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  line-height: 1.25em;
+  color: var(--token-ink);
+  text-wrap: balance;
+}
+
+.preset-h5-label {
+  font-family: var(--font-sans);
+  font-feature-settings: var(--ot-features);
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.3em;
+  color: var(--token-ink);
+  text-wrap: balance;
+}
+
+.preset-body-lg {
+  font-family: var(--font-sans);
+  font-feature-settings: var(--ot-features);
+  font-size: 18px;
+  font-weight: 400;
+  letter-spacing: -0.025em;
+  line-height: 1.5em;
+  color: var(--token-muted-slate);
+  text-wrap: pretty;
+}
+
+.preset-body-md {
+  font-family: var(--font-sans);
+  font-feature-settings: var(--ot-features);
+  font-size: 15.5px;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1.55em;
+  color: var(--token-muted-slate);
+  text-wrap: pretty;
+}
+
+.preset-body-sm {
+  font-family: var(--font-sans);
+  font-feature-settings: var(--ot-features);
+  font-size: 13.5px;
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  line-height: 1.45em;
+  color: var(--token-muted-light);
+}
+
+.preset-button {
+  font-family: var(--font-sans);
+  font-feature-settings: var(--ot-features);
+  font-size: 14.5px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.2em;
+}
+
+.preset-eyebrow {
+  font-family: var(--font-sans);
+  font-feature-settings: var(--ot-features);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  line-height: 1.2em;
+  text-transform: uppercase;
+}
+
+.preset-tag {
+  font-family: var(--font-sans);
+  font-feature-settings: var(--ot-features);
+  font-size: 13.5px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  line-height: 1.2em;
+  color: var(--token-muted-slate);
+}
+
+@media (max-width: 1199.98px) and (min-width: 810px) {
+  .preset-hero-display { font-size: 104px; }
+  .preset-hero-serif { font-size: 64px; }
+  .preset-display-lg { font-size: 52px; }
+  .preset-quote { font-size: 38px; }
+  .preset-h2-section { font-size: 38px; }
+  .preset-editorial { font-size: 32px; }
+  .preset-h3-large { font-size: 24px; }
+  .preset-h3-card { font-size: 20px; }
+  .preset-body-lg { font-size: 17px; }
+}
+
+@media (max-width: 809.98px) {
+  .preset-hero-display { font-size: 62px; }
+  .preset-hero-serif { font-size: 39px; }
+  .preset-display-lg { font-size: 36px; }
+  .preset-quote { font-size: 28px; }
+  .preset-h2-section { font-size: 29px; }
+  .preset-editorial { font-size: 25px; }
+  .preset-h3-large { font-size: 21px; }
+  .preset-h3-card { font-size: 19px; }
+  .preset-h5-label { font-size: 16px; }
+  .preset-body-lg { font-size: 16px; }
+  .preset-body-md { font-size: 15px; }
+  .preset-body-sm { font-size: 13px; }
+  .preset-eyebrow { font-size: 12px; }
+  .preset-tag { font-size: 13px; }
+}
