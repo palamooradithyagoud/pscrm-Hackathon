@@ -351,37 +351,8 @@ export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = '
               </button>
             )}
             <div className="jm-title-wrap">
-              <h1>JEE MAIN Practice</h1>
-              <p>
-                {pFilters
-                  ? `${pFilters.total_questions.toLocaleString()} Verified PYQs (2024 – 2026)`
-                  : pError
-                    ? 'Database connection required'
-                    : 'Loading PYQs...'}
-              </p>
+              <h1>{activeTab === 'doubts' ? 'Doubt Queue' : 'JEE MAIN'}</h1>
             </div>
-          </div>
-
-          <div className="jm-tab-bar" role="tablist" aria-label="JEE Main Sections">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'practice'}
-              className={`jm-tab ${activeTab === 'practice' ? 'jm-tab--active' : ''}`}
-              onClick={() => setActiveTab('practice')}
-            >
-              <span>Practice PYQs</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'doubts'}
-              className={`jm-tab ${activeTab === 'doubts' ? 'jm-tab--active' : ''}`}
-              onClick={() => setActiveTab('doubts')}
-            >
-              <span>Doubt Queue</span>
-              <span className="jm-tab-badge">{doubtIds.size}</span>
-            </button>
           </div>
         </div>
       </header>
