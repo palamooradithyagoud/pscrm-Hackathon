@@ -14,6 +14,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.schemas.pyqs import (
     ChapterNode,
+    ChapterSummaryResponse,
+    ChapterYearTrend,
     PaginatedQuestionsResponse,
     PracticeFiltersResponse,
     PyqSubmitRequest,
@@ -143,6 +145,35 @@ async def get_practice_filters(
         ORDER BY q.subject ASC, q.chapter ASC, q.topic ASC
         """
     )
+    year_sql = text(
+        f"""
+        SELECT q.subject, q.chapter, q.year, COUNT(*)::int AS cnt
+        FROM questions q
+        {where_sql}
+        GROUP BY q.subject, q.chapter, q.year
+        """
+    )
+    shift_clauses, shift_params = _build_question_where(
+        exam=exam,
+        subject=subject,
+        chapter=None,
+        topic=None,
+        year=year,
+        shift=None,
+        difficulty=None,
+        question_type=None,
+        attempt_status="all",
+        user_id=None,
+    )
+    shift_where_sql = f"WHERE {' AND '.join(shift_clauses)}" if shift_clauses else ""
+    shift_sql = text(
+        f"""
+        SELECT q.subject, q.year, COUNT(DISTINCT NULLIF(TRIM(q.shift), ''))::int AS n_shifts
+        FROM questions q
+        {shift_where_sql}
+        GROUP BY q.subject, q.year
+        """
+    )
     meta_sql = text(
         f"""
         SELECT
@@ -156,12 +187,16 @@ async def get_practice_filters(
     )
 
     tree_rows = (await db.execute(tree_sql, params)).mappings().all()
+    year_rows = (await db.execute(year_sql, params)).mappings().all()
+    shift_rows = (await db.execute(shift_sql, shift_params)).mappings().all()
     meta_row = (await db.execute(meta_sql, params)).mappings().one()
 
     # Build Subject -> Chapter -> Topic hierarchy
     subject_totals: dict[str, int] = defaultdict(int)
     chapter_totals: dict[tuple[str, str], int] = defaultdict(int)
     topics_by_chapter: dict[tuple[str, str], list[TopicOption]] = defaultdict(list)
+    year_counts_by_chapter: dict[tuple[str, str], dict[int, int]] = defaultdict(dict)
+    shifts_by_subject_year: dict[tuple[str, int], int] = {}
 
     for row in tree_rows:
         subj = row["subject"]
@@ -172,6 +207,23 @@ async def get_practice_filters(
         chapter_totals[(subj, chap)] += cnt
         topics_by_chapter[(subj, chap)].append(TopicOption(topic=top, count=cnt))
 
+    for srow in shift_rows:
+        yr = srow["year"]
+        if yr is not None and srow["n_shifts"] > 0:
+            shifts_by_subject_year[(srow["subject"], int(yr))] = srow["n_shifts"]
+
+    for yrow in year_rows:
+        yr = yrow["year"]
+        if yr is not None:
+            year_counts_by_chapter[(yrow["subject"], yrow["chapter"])][int(yr)] = yrow["cnt"]
+
+    year_avg_by_chapter: dict[tuple[str, str], dict[int, float]] = defaultdict(dict)
+    for (subj, chap), counts_map in year_counts_by_chapter.items():
+        for yr, cnt in counts_map.items():
+            n_shifts = shifts_by_subject_year.get((subj, yr), 0)
+            if n_shifts > 0:
+                year_avg_by_chapter[(subj, chap)][yr] = round(cnt / n_shifts, 1)
+
     subjects_out: list[SubjectNode] = []
     for subj in sorted(subject_totals.keys()):
         chapters_for_subj = [c for (s, c) in sorted(chapter_totals.keys()) if s == subj]
@@ -179,6 +231,8 @@ async def get_practice_filters(
             ChapterNode(
                 chapter=chap,
                 count=chapter_totals[(subj, chap)],
+                year_counts=year_counts_by_chapter[(subj, chap)],
+                year_avg_per_shift=year_avg_by_chapter[(subj, chap)],
                 topics=topics_by_chapter[(subj, chap)],
             )
             for chap in chapters_for_subj
@@ -203,6 +257,122 @@ async def get_practice_filters(
         difficulties=difficulties_sorted,
         question_types=list(meta_row["question_types"] or []),
         subjects=subjects_out,
+    )
+
+
+@router.get("/chapter-summary", response_model=ChapterSummaryResponse)
+async def get_chapter_summary(
+    subject: str = Query(..., description="Subject name (e.g. Physics, Chemistry, Mathematics)"),
+    chapter: str = Query(..., description="Exact chapter name"),
+    exam: str = Query(default="JEE_MAIN", description="Exam code or ALL"),
+    db: AsyncSession = Depends(get_db),
+) -> ChapterSummaryResponse:
+    """Return year-wise breakdown, shift averages, and topics for a specific chapter."""
+    exam_upper = exam.upper()
+    params = {"exam": exam_upper, "subject": subject, "chapter": chapter}
+
+    year_type_sql = text(
+        """
+        SELECT q.year, q.question_type, COUNT(*)::int AS cnt
+        FROM questions q
+        WHERE q.is_verified = TRUE
+          AND (:exam = 'ALL' OR q.exam_code = :exam)
+          AND q.subject = :subject
+          AND q.chapter = :chapter
+        GROUP BY q.year, q.question_type
+        ORDER BY q.year ASC
+        """
+    )
+    topics_sql = text(
+        """
+        SELECT q.topic, COUNT(*)::int AS cnt
+        FROM questions q
+        WHERE q.is_verified = TRUE
+          AND (:exam = 'ALL' OR q.exam_code = :exam)
+          AND q.subject = :subject
+          AND q.chapter = :chapter
+        GROUP BY q.topic
+        ORDER BY cnt DESC, q.topic ASC
+        """
+    )
+    shifts_sql = text(
+        """
+        SELECT q.year, COUNT(DISTINCT NULLIF(TRIM(q.shift), ''))::int AS n_shifts
+        FROM questions q
+        WHERE q.is_verified = TRUE
+          AND (:exam = 'ALL' OR q.exam_code = :exam)
+          AND q.subject = :subject
+        GROUP BY q.year
+        """
+    )
+
+    yt_rows = (await db.execute(year_type_sql, params)).mappings().all()
+    topic_rows = (await db.execute(topics_sql, params)).mappings().all()
+    shift_rows = (await db.execute(shifts_sql, {"exam": exam_upper, "subject": subject})).mappings().all()
+
+    shifts_map: dict[int, int] = {
+        int(r["year"]): int(r["n_shifts"])
+        for r in shift_rows
+        if r["year"] is not None
+    }
+
+    by_year: dict[int, dict[str, int]] = defaultdict(lambda: {"total": 0, "mcq": 0, "numerical": 0})
+    mcq_total = 0
+    numerical_total = 0
+    total_questions = 0
+
+    for row in yt_rows:
+        cnt = int(row["cnt"])
+        qtype = (row["question_type"] or "").upper()
+        total_questions += cnt
+        if qtype == "MCQ":
+            mcq_total += cnt
+        elif qtype == "NUMERICAL":
+            numerical_total += cnt
+
+        yr = row["year"]
+        if yr is not None:
+            yr_int = int(yr)
+            by_year[yr_int]["total"] += cnt
+            if qtype == "MCQ":
+                by_year[yr_int]["mcq"] += cnt
+            elif qtype == "NUMERICAL":
+                by_year[yr_int]["numerical"] += cnt
+
+    year_counts: dict[int, int] = {}
+    year_avg_per_shift: dict[int, float] = {}
+    trends: list[ChapterYearTrend] = []
+
+    for yr_int in sorted(by_year.keys()):
+        data = by_year[yr_int]
+        n_shifts = shifts_map.get(yr_int, 0)
+        avg = round(data["total"] / n_shifts, 1) if n_shifts > 0 else 0.0
+        year_counts[yr_int] = data["total"]
+        year_avg_per_shift[yr_int] = avg
+        trends.append(
+            ChapterYearTrend(
+                year=yr_int,
+                shifts=n_shifts,
+                total=data["total"],
+                mcq=data["mcq"],
+                numerical=data["numerical"],
+                avg_per_shift=avg,
+            )
+        )
+
+    topics = [TopicOption(topic=r["topic"], count=r["cnt"]) for r in topic_rows]
+
+    return ChapterSummaryResponse(
+        exam_code=exam_upper,
+        subject=subject,
+        chapter=chapter,
+        total_questions=total_questions,
+        year_counts=year_counts,
+        year_avg_per_shift=year_avg_per_shift,
+        mcq_count=mcq_total,
+        numerical_count=numerical_total,
+        topics=topics,
+        trends=trends,
     )
 
 

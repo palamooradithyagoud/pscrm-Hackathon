@@ -18,7 +18,28 @@ import {
   removeDoubt,
   reviewDoubt,
 } from '../api/practiceApi';
+import { HomeIcon } from '../components/ui/Icons';
+import {
+  ChapterPracticeLaunchFilter,
+  JeeChapterDetailView,
+} from '../components/ui/JeeChapterDetailView';
+import { JeeChapterQuestionsView } from '../components/ui/JeeChapterQuestionsView';
+import { JeeMainAnalysisView } from '../components/ui/JeeMainAnalysisView';
+import {
+  HubSubjectTarget,
+  JeeMainHubOverview,
+  PracticeAttemptRecord,
+} from '../components/ui/JeeMainHubOverview';
+import { JeeSubjectChaptersView } from '../components/ui/JeeSubjectChaptersView';
 import { MathText } from '../components/ui/MathText';
+import { PyqSolverCard } from '../components/ui/PyqSolverCard';
+import { formatChapterTitle } from '../utils/chapterDisplay';
+import { loadSavedExamDate, saveExamDate } from '../utils/examCountdown';
+import {
+  playCorrectSound,
+  playWrongSound,
+  primeAudioFeedback,
+} from '../utils/soundFeedback';
 import '../styles/jeeMainPractice.css';
 
 interface JeeMainPageProps {
@@ -26,7 +47,9 @@ interface JeeMainPageProps {
   initialTab?: 'practice' | 'doubts';
 }
 
-const PAGE_SIZE = 10;
+type HubTab = 'home' | HubSubjectTarget | 'analysis' | 'all-pyqs';
+
+const PAGE_SIZE = 20;
 const ATTEMPT_STORAGE_KEY = 'pscmr_practice_attempts_v1';
 const FAILURE_TAGS: FailureTag[] = [
   'Concept Gap',
@@ -35,7 +58,7 @@ const FAILURE_TAGS: FailureTag[] = [
   'Time Trap',
 ];
 
-type AttemptMap = Record<string, { is_correct: boolean; selected_answer: string }>;
+type AttemptMap = Record<string, PracticeAttemptRecord>;
 
 function loadLocalAttempts(): AttemptMap {
   try {
@@ -45,11 +68,36 @@ function loadLocalAttempts(): AttemptMap {
   }
 }
 
+function formatApiError(err: unknown): string {
+  const raw = err instanceof Error ? err.message : 'Unable to reach FastAPI backend.';
+  try {
+    const parsed = JSON.parse(raw) as { detail?: unknown };
+    if (typeof parsed.detail === 'string' && parsed.detail.trim()) {
+      return parsed.detail;
+    }
+  } catch {
+    // plain text error
+  }
+  return raw;
+}
+
 export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = 'practice' }) => {
   const [activeTab, setActiveTab] = useState<'practice' | 'doubts'>(initialTab);
+  const [hubTab, setHubTab] = useState<HubTab>('home');
+  const [subjectViewMode, setSubjectViewMode] = useState<
+    'chapters' | 'chapter-detail' | 'questions'
+  >('chapters');
+  const [questionsSubTab, setQuestionsSubTab] = useState<'all' | 'topics'>('all');
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [examDate, setExamDate] = useState<string>(loadSavedExamDate);
 
   useEffect(() => {
     setActiveTab(initialTab);
+    if (initialTab === 'practice') {
+      setHubTab('home');
+      setSubjectViewMode('chapters');
+      setFiltersOpen(false);
+    }
   }, [initialTab]);
 
   // Shared Doubt IDs for badges
@@ -70,6 +118,7 @@ export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = '
   const [pOrderApplied, setPOrderApplied] = useState('random');
   const [pItems, setPItems] = useState<QuestionItem[]>([]);
   const [pLoading, setPLoading] = useState(false);
+  const [pError, setPError] = useState<string | null>(null);
 
   const [attempts, setAttempts] = useState<AttemptMap>(loadLocalAttempts);
   const attemptsRef = useRef<AttemptMap>(attempts);
@@ -101,6 +150,7 @@ export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = '
   const [dTotal, setDTotal] = useState(0);
   const [dItems, setDItems] = useState<DoubtItem[]>([]);
   const [dLoading, setDLoading] = useState(false);
+  const [dError, setDError] = useState<string | null>(null);
 
   const [dSelectedMcq, setDSelectedMcq] = useState<Record<string, string>>({});
   const [dNumInputs, setDNumInputs] = useState<Record<string, string>>({});
@@ -116,7 +166,14 @@ export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = '
   }, []);
 
   useEffect(() => {
-    getPracticeFilters().then(setPFilters).catch(() => undefined);
+    getPracticeFilters()
+      .then((res) => {
+        setPFilters(res);
+        setPError(null);
+      })
+      .catch((err) => {
+        setPError(formatApiError(err));
+      });
     refreshDoubtIds();
   }, [refreshDoubtIds]);
 
@@ -126,11 +183,16 @@ export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = '
       ? pFilters.subjects.filter((s) => s.subject === pSubject)
       : pFilters.subjects;
     return subjects.flatMap((s) =>
-      s.chapters.map((c) => ({
-        value: c.chapter,
-        label: pSubject ? `${c.chapter} (${c.count})` : `${s.subject} › ${c.chapter} (${c.count})`,
-        topics: c.topics,
-      })),
+      s.chapters.map((c) => {
+        const displayTitle = formatChapterTitle(c.chapter, c);
+        return {
+          value: c.chapter,
+          label: pSubject
+            ? `${displayTitle} (${c.count})`
+            : `${s.subject} › ${displayTitle} (${c.count})`,
+          topics: c.topics,
+        };
+      }),
     );
   }, [pFilters, pSubject]);
 
@@ -193,6 +255,11 @@ export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = '
         setPItems(data.items);
         setPTotal(data.total);
         setPOrderApplied(data.order_applied);
+        setPError(null);
+      } catch (err) {
+        setPItems([]);
+        setPTotal(0);
+        setPError(formatApiError(err));
       } finally {
         setPLoading(false);
       }
@@ -201,22 +268,150 @@ export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = '
   );
 
   useEffect(() => {
-    if (activeTab === 'practice') {
+    if (
+      activeTab === 'practice' &&
+      (hubTab === 'all-pyqs' ||
+        ((hubTab === 'Physics' || hubTab === 'Chemistry' || hubTab === 'Mathematics') &&
+          subjectViewMode === 'questions'))
+    ) {
       fetchPractice(pOffset);
     }
-  }, [activeTab, pOffset, fetchPractice]);
+  }, [activeTab, hubTab, subjectViewMode, pOffset, fetchPractice]);
+
+  const handleSelectMcq = (qId: string, key: string) => {
+    setSelectedMcq((prev) => ({ ...prev, [qId]: key }));
+    setCheckResults((prev) => {
+      if (!prev[qId] || prev[qId].is_correct) return prev;
+      const next = { ...prev };
+      delete next[qId];
+      return next;
+    });
+  };
+
+  const handleChangeNumInput = (qId: string, val: string) => {
+    setNumInputs((prev) => ({ ...prev, [qId]: val }));
+    setCheckResults((prev) => {
+      if (!prev[qId] || prev[qId].is_correct) return prev;
+      const next = { ...prev };
+      delete next[qId];
+      return next;
+    });
+  };
+
+  const handleRetryQuestion = (qId: string) => {
+    setCheckResults((prev) => {
+      if (!prev[qId]) return prev;
+      const next = { ...prev };
+      delete next[qId];
+      return next;
+    });
+    setSelectedMcq((prev) => {
+      if (!(qId in prev)) return prev;
+      const next = { ...prev };
+      delete next[qId];
+      return next;
+    });
+    setNumInputs((prev) => {
+      if (!(qId in prev)) return prev;
+      const next = { ...prev };
+      delete next[qId];
+      return next;
+    });
+  };
 
   const handlePracticeSubmit = async (q: QuestionItem) => {
     const answer = q.question_type === 'MCQ' ? selectedMcq[q.id] : (numInputs[q.id] || '').trim();
     if (!answer) return;
+    primeAudioFeedback();
     const res = await checkPracticeAnswer(q.id, answer);
+    if (res.is_correct) {
+      playCorrectSound();
+    } else {
+      playWrongSound();
+    }
     setCheckResults((prev) => ({ ...prev, [q.id]: res }));
-    const nextAttempts = {
+    const nextAttempts: AttemptMap = {
       ...attempts,
-      [q.id]: { is_correct: res.is_correct, selected_answer: answer },
+      [q.id]: {
+        is_correct: res.is_correct,
+        selected_answer: answer,
+        subject: q.subject,
+        chapter: q.chapter,
+        year: q.year,
+      },
     };
     setAttempts(nextAttempts);
     localStorage.setItem(ATTEMPT_STORAGE_KEY, JSON.stringify(nextAttempts));
+  };
+
+  const handleOpenSubject = (subject: HubSubjectTarget, chapter = '') => {
+    setHubTab(subject);
+    setPSubject(subject);
+    setPChapter(chapter);
+    setPTopic('');
+    setPYear('');
+    setPType('');
+    setPDifficulty('');
+    setPAttemptStatus('all');
+    setPOrder(chapter ? 'year_desc' : 'default');
+    setPOffset(0);
+    setQuestionsSubTab('all');
+    setSubjectViewMode(chapter ? 'chapter-detail' : 'chapters');
+    setFiltersOpen(false);
+  };
+
+  const handleLaunchChapterPractice = (filter: ChapterPracticeLaunchFilter) => {
+    setQuestionsSubTab(filter.questionsTab ?? 'all');
+    setPTopic(filter.topic ?? '');
+    setPYear(filter.year ?? '');
+    setPType(filter.questionType ?? '');
+    setPDifficulty('');
+    setPAttemptStatus(filter.attemptStatus ?? 'all');
+    setPOrder(filter.order ?? 'year_desc');
+    setPOffset(0);
+    setSubjectViewMode('questions');
+    setFiltersOpen(false);
+  };
+
+  const handleOpenAllPyqs = (attemptStatus = 'all') => {
+    setHubTab('all-pyqs');
+    setPSubject('');
+    setPChapter('');
+    setPTopic('');
+    setPYear('');
+    setPType('');
+    setPDifficulty('');
+    setPAttemptStatus(attemptStatus);
+    setPOrder('default');
+    setPOffset(0);
+    setSubjectViewMode('questions');
+    setFiltersOpen(false);
+  };
+
+  const activeSubjectData = useMemo(() => {
+    if (hubTab !== 'Physics' && hubTab !== 'Chemistry' && hubTab !== 'Mathematics') {
+      return undefined;
+    }
+    return pFilters?.subjects.find((s) => s.subject === hubTab);
+  }, [pFilters, hubTab]);
+
+  const activeChapterNode = useMemo(
+    () => activeSubjectData?.chapters.find((c) => c.chapter === pChapter),
+    [activeSubjectData, pChapter],
+  );
+
+  const activeChapterDisplay = useMemo(() => {
+    if (hubTab === 'all-pyqs') return 'All JEE Main PYQs';
+    if (!pChapter) return `${hubTab} · All Chapters`;
+    const node = pFilters?.subjects
+      .flatMap((s) => s.chapters)
+      .find((c) => c.chapter === pChapter);
+    return formatChapterTitle(pChapter, node);
+  }, [hubTab, pChapter, pFilters]);
+
+  const handleExamDateChange = (isoDate: string) => {
+    setExamDate(isoDate);
+    saveExamDate(isoDate);
   };
 
   const handleAddDoubt = async (qId: string) => {
@@ -227,9 +422,14 @@ export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = '
 
   // Doubt Queue fetching
   const loadDoubtMetadata = useCallback(async () => {
-    const res = await getDoubtFilters();
-    setDFilters(res);
-    setDCounts(res.counts);
+    try {
+      const res = await getDoubtFilters();
+      setDFilters(res);
+      setDCounts(res.counts);
+      setDError(null);
+    } catch (err) {
+      setDError(formatApiError(err));
+    }
   }, []);
 
   const fetchDoubtsList = useCallback(
@@ -255,6 +455,11 @@ export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = '
         setDItems(data.items);
         setDTotal(data.total);
         setDCounts(data.counts);
+        setDError(null);
+      } catch (err) {
+        setDItems([]);
+        setDTotal(0);
+        setDError(formatApiError(err));
       } finally {
         setDLoading(false);
       }
@@ -306,240 +511,518 @@ export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = '
     await fetchDoubtsList(dOffset);
   };
 
+  const yearSpanLabel =
+    pFilters?.years && pFilters.years.length > 0
+      ? `${Math.max(...pFilters.years)} - ${Math.min(...pFilters.years)} • ${pFilters.total_questions.toLocaleString()} Qs`
+      : pError
+        ? 'Database connection required'
+        : 'Loading PYQs...';
+
   return (
     <div className="jm-viewport">
-      <header className="jm-header">
-        <div className="jm-header-inner">
-          <div className="jm-brand-group">
-            {onBack && (
-              <button type="button" className="jm-back-btn" onClick={onBack}>
-                ← Back
-              </button>
-            )}
-            <div className="jm-title-wrap">
-              <h1>JEE MAIN Practice</h1>
-              <p>
-                {pFilters ? `${pFilters.total_questions.toLocaleString()} Verified PYQs (2024 – 2026)` : 'Loading PYQs...'}
-              </p>
+      {activeTab === 'doubts' ? (
+        <header className="jm-header">
+          <div className="jm-header-inner">
+            <div className="jm-brand-group">
+              {onBack && (
+                <button type="button" className="jm-back-btn" onClick={onBack}>
+                  ← Back
+                </button>
+              )}
+              <div className="jm-title-wrap">
+                <h1>Doubt Queue</h1>
+              </div>
             </div>
           </div>
-
-          <div className="jm-tab-bar" role="tablist" aria-label="JEE Main Sections">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'practice'}
-              className={`jm-tab ${activeTab === 'practice' ? 'jm-tab--active' : ''}`}
-              onClick={() => setActiveTab('practice')}
-            >
-              <span>Practice PYQs</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'doubts'}
-              className={`jm-tab ${activeTab === 'doubts' ? 'jm-tab--active' : ''}`}
-              onClick={() => setActiveTab('doubts')}
-            >
-              <span>Doubt Queue</span>
-              <span className="jm-tab-badge">{doubtIds.size}</span>
-            </button>
-          </div>
-        </div>
-      </header>
-
-      {activeTab === 'practice' ? (
-        <main className="jm-main">
-          <div className="jm-workspace">
-            <aside className="jm-sidebar">
-              <div className="jm-sidebar-head">
-                <h2>Segregate PYQs</h2>
-                <span className="jm-pill">{pOrderApplied}</span>
-              </div>
-
-              <div className="jm-field">
-                <label htmlFor="p-subject">1. Subject</label>
-                <select
-                  id="p-subject"
-                  className="jm-select"
-                  value={pSubject}
-                  onChange={(e) => {
-                    setPSubject(e.target.value);
-                    setPChapter('');
-                    setPTopic('');
-                    setPOffset(0);
-                  }}
+        </header>
+      ) : activeTab === 'practice' &&
+        (hubTab === 'Physics' || hubTab === 'Chemistry' || hubTab === 'Mathematics') &&
+        (subjectViewMode === 'chapter-detail' || subjectViewMode === 'questions') ? null : (
+        <header className="jm-hub-header">
+          <div className="jm-hub-header-inner">
+            <div className="jm-hub-top-row">
+              {onBack && (
+                <button
+                  type="button"
+                  className="jm-hub-back-circle"
+                  onClick={onBack}
+                  aria-label="Back to Get Started"
                 >
-                  <option value="">All Subjects (Random)</option>
-                  {pFilters?.subjects.map((s) => (
-                    <option key={s.subject} value={s.subject}>
-                      {s.subject} ({s.count})
-                    </option>
-                  ))}
-                </select>
-              </div>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path
+                      d="M19 12H5M11 6L5 12L11 18"
+                      stroke="currentColor"
+                      strokeWidth="2.1"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </button>
+              )}
+            </div>
 
-              <div className="jm-field">
-                <label htmlFor="p-chapter">2. Chapter</label>
-                <select
-                  id="p-chapter"
-                  className="jm-select"
-                  value={pChapter}
-                  onChange={(e) => {
-                    setPChapter(e.target.value);
-                    setPTopic('');
-                    setPOffset(0);
-                  }}
-                >
-                  <option value="">All Chapters</option>
-                  {pChapterOptions.map((c) => (
-                    <option key={c.value} value={c.value}>
-                      {c.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
+            <div className="jm-hub-title-block">
+              <h1>JEE Main</h1>
+              <p>{yearSpanLabel}</p>
+            </div>
 
-              <div className="jm-field">
-                <label htmlFor="p-topic">3. Topic</label>
-                <select
-                  id="p-topic"
-                  className="jm-select"
-                  value={pTopic}
-                  onChange={(e) => {
-                    setPTopic(e.target.value);
-                    setPOffset(0);
-                  }}
-                >
-                  <option value="">All Topics</option>
-                  {pTopicOptions.map((t) => (
-                    <option key={t.topic} value={t.topic}>
-                      {t.topic} ({t.count})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="jm-grid-2">
-                <div className="jm-field">
-                  <label htmlFor="p-year">Year</label>
-                  <select
-                    id="p-year"
-                    className="jm-select"
-                    value={pYear}
-                    onChange={(e) => {
-                      setPYear(e.target.value);
-                      setPOffset(0);
-                    }}
-                  >
-                    <option value="">All Years</option>
-                    {pFilters?.years.map((y) => (
-                      <option key={y} value={y}>
-                        {y}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="jm-field">
-                  <label htmlFor="p-diff">Difficulty</label>
-                  <select
-                    id="p-diff"
-                    className="jm-select"
-                    value={pDifficulty}
-                    onChange={(e) => {
-                      setPDifficulty(e.target.value);
-                      setPOffset(0);
-                    }}
-                  >
-                    <option value="">All Levels</option>
-                    {pFilters?.difficulties.map((d) => (
-                      <option key={d} value={d}>
-                        {d}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="jm-grid-2">
-                <div className="jm-field">
-                  <label htmlFor="p-type">Type</label>
-                  <select
-                    id="p-type"
-                    className="jm-select"
-                    value={pType}
-                    onChange={(e) => {
-                      setPType(e.target.value);
-                      setPOffset(0);
-                    }}
-                  >
-                    <option value="">All Types</option>
-                    {pFilters?.question_types.map((t) => (
-                      <option key={t} value={t}>
-                        {t}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="jm-field">
-                  <label htmlFor="p-attempt">Attempt Status</label>
-                  <select
-                    id="p-attempt"
-                    className="jm-select"
-                    value={pAttemptStatus}
-                    onChange={(e) => {
-                      setPAttemptStatus(e.target.value);
-                      setPOffset(0);
-                    }}
-                  >
-                    <option value="all">All</option>
-                    <option value="unattempted">Unattempted</option>
-                    <option value="attempted">Attempted</option>
-                    <option value="correct">Correct</option>
-                    <option value="wrong">Incorrect</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="jm-field">
-                <label htmlFor="p-order">Sort Order</label>
-                <select
-                  id="p-order"
-                  className="jm-select"
-                  value={pOrder}
-                  onChange={(e) => {
-                    setPOrder(e.target.value);
-                    setPOffset(0);
-                  }}
-                >
-                  <option value="default">Auto (Random if unfiltered)</option>
-                  <option value="random">Always Random</option>
-                  <option value="year_desc">Newest First (2026 → 2024)</option>
-                  <option value="year_asc">Oldest First (2024 → 2026)</option>
-                  <option value="difficulty">Difficulty (Basic → Advanced)</option>
-                </select>
-              </div>
+            <nav className="jm-hub-nav" aria-label="JEE Main Sections">
+              <button
+                type="button"
+                className={`jm-hub-nav-item ${hubTab === 'home' ? 'jm-hub-nav-item--active' : ''}`}
+                onClick={() => setHubTab('home')}
+              >
+                <span className="jm-hub-nav-badge jm-hub-nav-badge--home">
+                  <HomeIcon size={17} color="#ffffff" />
+                </span>
+                <span className="jm-hub-nav-label">Home</span>
+              </button>
 
               <button
                 type="button"
-                className="jm-reset-btn"
-                onClick={() => {
-                  setPSubject('');
+                className={`jm-hub-nav-item ${hubTab === 'Mathematics' ? 'jm-hub-nav-item--active' : ''}`}
+                onClick={() => handleOpenSubject('Mathematics')}
+              >
+                <span className="jm-hub-nav-badge jm-hub-nav-badge--math">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <rect x="4" y="4" width="16" height="16" rx="3" stroke="#ffffff" strokeWidth="1.7" />
+                    <path
+                      d="M8.5 7.5V10.5M7 9H10M14 9H17M7.5 14.5L9.5 16.5M9.5 14.5L7.5 16.5M14 15.5H17"
+                      stroke="#ffffff"
+                      strokeWidth="1.6"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                </span>
+                <span className="jm-hub-nav-label">Math</span>
+              </button>
+
+              <button
+                type="button"
+                className={`jm-hub-nav-item ${hubTab === 'Physics' ? 'jm-hub-nav-item--active' : ''}`}
+                onClick={() => handleOpenSubject('Physics')}
+              >
+                <span className="jm-hub-nav-badge jm-hub-nav-badge--phy">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <ellipse
+                      cx="12"
+                      cy="12"
+                      rx="9"
+                      ry="3.8"
+                      transform="rotate(35 12 12)"
+                      stroke="#ffffff"
+                      strokeWidth="1.8"
+                    />
+                    <ellipse
+                      cx="12"
+                      cy="12"
+                      rx="9"
+                      ry="3.8"
+                      transform="rotate(-35 12 12)"
+                      stroke="#ffffff"
+                      strokeWidth="1.8"
+                    />
+                    <circle cx="12" cy="12" r="2" fill="#ffffff" />
+                  </svg>
+                </span>
+                <span className="jm-hub-nav-label">Phy</span>
+              </button>
+
+              <button
+                type="button"
+                className={`jm-hub-nav-item ${hubTab === 'Chemistry' ? 'jm-hub-nav-item--active' : ''}`}
+                onClick={() => handleOpenSubject('Chemistry')}
+              >
+                <span className="jm-hub-nav-badge jm-hub-nav-badge--chem">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path
+                      d="M9 3H15M10 3V8.5L5.4 16.8C4.8 17.9 5.6 19.3 6.9 19.3H17.1C18.4 19.3 19.2 17.9 18.6 16.8L14 8.5V3"
+                      stroke="#ffffff"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                    <path d="M7.5 14H16.5" stroke="#ffffff" strokeWidth="1.6" strokeLinecap="round" />
+                  </svg>
+                </span>
+                <span className="jm-hub-nav-label">Chem</span>
+              </button>
+
+              <button
+                type="button"
+                className={`jm-hub-nav-item ${hubTab === 'analysis' ? 'jm-hub-nav-item--active' : ''}`}
+                onClick={() => setHubTab('analysis')}
+              >
+                <span className="jm-hub-nav-badge jm-hub-nav-badge--analysis">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path
+                      d="M6 18V12M12 18V7M18 18V10"
+                      stroke="#ffffff"
+                      strokeWidth="2.1"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                </span>
+                <span className="jm-hub-nav-label">Analysis</span>
+              </button>
+            </nav>
+          </div>
+        </header>
+      )}
+
+      {activeTab === 'practice' && hubTab === 'home' ? (
+        <main className="jm-hub-main">
+          <JeeMainHubOverview
+            filters={pFilters}
+            attempts={attempts}
+            examDate={examDate}
+            onExamDateChange={handleExamDateChange}
+            onOpenSubject={handleOpenSubject}
+            onOpenAllPyqs={() => handleOpenAllPyqs('all')}
+            onOpenAnalysis={() => setHubTab('analysis')}
+            errorMessage={pError}
+          />
+        </main>
+      ) : activeTab === 'practice' && hubTab === 'analysis' ? (
+        <main className="jm-hub-main">
+          <JeeMainAnalysisView
+            filters={pFilters}
+            attempts={attempts}
+            onOpenSubject={(sub) => handleOpenSubject(sub)}
+            onPracticeUnattempted={() => handleOpenAllPyqs('unattempted')}
+          />
+        </main>
+      ) : activeTab === 'practice' &&
+        (hubTab === 'Physics' || hubTab === 'Chemistry' || hubTab === 'Mathematics') &&
+        subjectViewMode === 'chapters' ? (
+        <main className="jm-hub-main jm-hub-main--chapters">
+          <JeeSubjectChaptersView
+            subject={hubTab}
+            subjectData={activeSubjectData}
+            attempts={attempts}
+            onSelectChapter={(rawChapter) => handleOpenSubject(hubTab, rawChapter)}
+            errorMessage={pError}
+          />
+        </main>
+      ) : activeTab === 'practice' &&
+        (hubTab === 'Physics' || hubTab === 'Chemistry' || hubTab === 'Mathematics') &&
+        subjectViewMode === 'chapter-detail' ? (
+        <JeeChapterDetailView
+          subject={hubTab}
+          chapter={pChapter}
+          chapterNode={activeChapterNode}
+          attempts={attempts}
+          onBackToChapters={() => {
+            setSubjectViewMode('chapters');
+            setPChapter('');
+            setPTopic('');
+            setFiltersOpen(false);
+          }}
+          onStartPractice={handleLaunchChapterPractice}
+        />
+      ) : activeTab === 'practice' &&
+        (hubTab === 'Physics' || hubTab === 'Chemistry' || hubTab === 'Mathematics') &&
+        subjectViewMode === 'questions' ? (
+        <JeeChapterQuestionsView
+          subject={hubTab}
+          chapter={pChapter}
+          chapterNode={activeChapterNode}
+          activeSubTab={questionsSubTab}
+          onSubTabChange={setQuestionsSubTab}
+          onBackToDetail={() => {
+            setSubjectViewMode('chapter-detail');
+            setPTopic('');
+            setPYear('');
+            setPType('');
+            setPDifficulty('');
+            setPAttemptStatus('all');
+            setFiltersOpen(false);
+          }}
+          items={pItems}
+          total={pTotal}
+          loading={pLoading}
+          errorMessage={pError}
+          offset={pOffset}
+          pageSize={PAGE_SIZE}
+          onPageChange={setPOffset}
+          selectedTopic={pTopic}
+          selectedYear={pYear}
+          selectedType={pType}
+          selectedDifficulty={pDifficulty}
+          attemptStatus={pAttemptStatus}
+          sortOrder={pOrder}
+          availableYears={pFilters?.years ?? [2026, 2025, 2024]}
+          onTopicChange={(t) => {
+            setPTopic(t);
+            setPOffset(0);
+          }}
+          onYearChange={(y) => {
+            setPYear(y);
+            setPOffset(0);
+          }}
+          onTypeChange={(qt) => {
+            setPType(qt);
+            setPOffset(0);
+          }}
+          onDifficultyChange={(d) => {
+            setPDifficulty(d);
+            setPOffset(0);
+          }}
+          onAttemptStatusChange={(st) => {
+            setPAttemptStatus(st);
+            setPOffset(0);
+          }}
+          onSortOrderChange={(ord) => {
+            setPOrder(ord);
+            setPOffset(0);
+          }}
+          attempts={attempts}
+          doubtIds={doubtIds}
+          selectedMcq={selectedMcq}
+          numInputs={numInputs}
+          checkResults={checkResults}
+          selectedTags={selectedTags}
+          onSelectMcq={handleSelectMcq}
+          onChangeNumInput={handleChangeNumInput}
+          onSelectTag={(qId, tag) => setSelectedTags((prev) => ({ ...prev, [qId]: tag }))}
+          onSubmitAnswer={handlePracticeSubmit}
+          onRetryQuestion={handleRetryQuestion}
+          onAddDoubt={handleAddDoubt}
+        />
+      ) : activeTab === 'practice' ? (
+        <main className={`jm-main jm-main--hub-feed ${filtersOpen ? 'jm-main--hub-feed-wide' : ''}`}>
+          <div className="jm-chapter-bar">
+            <button
+              type="button"
+              className="jm-chapter-back-btn"
+              onClick={() => {
+                if (hubTab === 'all-pyqs') {
+                  setHubTab('home');
+                } else if (pChapter) {
+                  setSubjectViewMode('chapter-detail');
+                  setPTopic('');
+                  setFiltersOpen(false);
+                } else {
+                  setSubjectViewMode('chapters');
                   setPChapter('');
                   setPTopic('');
-                  setPYear('');
-                  setPDifficulty('');
-                  setPType('');
-                  setPAttemptStatus('all');
-                  setPOrder('default');
-                  setPOffset(0);
-                }}
-              >
-                Reset / Randomize
-              </button>
-            </aside>
+                  setFiltersOpen(false);
+                }
+              }}
+            >
+              {hubTab === 'all-pyqs'
+                ? '← Overview'
+                : pChapter
+                  ? '← Chapter'
+                  : '← Chapters'}
+            </button>
+
+            <span className="jm-chapter-bar-title" title={activeChapterDisplay}>
+              {activeChapterDisplay}
+            </span>
+
+            <button
+              type="button"
+              className={`jm-filters-toggle-btn ${filtersOpen ? 'jm-filters-toggle-btn--active' : ''}`}
+              onClick={() => setFiltersOpen((prev) => !prev)}
+              aria-expanded={filtersOpen}
+            >
+              {filtersOpen ? 'Hide Filters' : 'Filters'}
+            </button>
+          </div>
+
+          <div className={`jm-workspace ${filtersOpen ? '' : 'jm-workspace--no-sidebar'}`}>
+            {filtersOpen && (
+              <aside className="jm-sidebar">
+                <div className="jm-sidebar-head">
+                  <h2>Segregate PYQs</h2>
+                  <span className="jm-pill">{pOrderApplied}</span>
+                </div>
+
+                <div className="jm-field">
+                  <label htmlFor="p-subject">1. Subject</label>
+                  <select
+                    id="p-subject"
+                    className="jm-select"
+                    value={pSubject}
+                    onChange={(e) => {
+                      setPSubject(e.target.value);
+                      setPChapter('');
+                      setPTopic('');
+                      setPOffset(0);
+                    }}
+                  >
+                    <option value="">All Subjects (Random)</option>
+                    {pFilters?.subjects.map((s) => (
+                      <option key={s.subject} value={s.subject}>
+                        {s.subject} ({s.count})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="jm-field">
+                  <label htmlFor="p-chapter">2. Chapter</label>
+                  <select
+                    id="p-chapter"
+                    className="jm-select"
+                    value={pChapter}
+                    onChange={(e) => {
+                      setPChapter(e.target.value);
+                      setPTopic('');
+                      setPOffset(0);
+                    }}
+                  >
+                    <option value="">All Chapters</option>
+                    {pChapterOptions.map((c) => (
+                      <option key={c.value} value={c.value}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="jm-field">
+                  <label htmlFor="p-topic">3. Topic</label>
+                  <select
+                    id="p-topic"
+                    className="jm-select"
+                    value={pTopic}
+                    onChange={(e) => {
+                      setPTopic(e.target.value);
+                      setPOffset(0);
+                    }}
+                  >
+                    <option value="">All Topics</option>
+                    {pTopicOptions.map((t) => (
+                      <option key={t.topic} value={t.topic}>
+                        {t.topic} ({t.count})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="jm-grid-2">
+                  <div className="jm-field">
+                    <label htmlFor="p-year">Year</label>
+                    <select
+                      id="p-year"
+                      className="jm-select"
+                      value={pYear}
+                      onChange={(e) => {
+                        setPYear(e.target.value);
+                        setPOffset(0);
+                      }}
+                    >
+                      <option value="">All Years</option>
+                      {pFilters?.years.map((y) => (
+                        <option key={y} value={y}>
+                          {y}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="jm-field">
+                    <label htmlFor="p-diff">Difficulty</label>
+                    <select
+                      id="p-diff"
+                      className="jm-select"
+                      value={pDifficulty}
+                      onChange={(e) => {
+                        setPDifficulty(e.target.value);
+                        setPOffset(0);
+                      }}
+                    >
+                      <option value="">All Levels</option>
+                      {pFilters?.difficulties.map((d) => (
+                        <option key={d} value={d}>
+                          {d}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="jm-grid-2">
+                  <div className="jm-field">
+                    <label htmlFor="p-type">Type</label>
+                    <select
+                      id="p-type"
+                      className="jm-select"
+                      value={pType}
+                      onChange={(e) => {
+                        setPType(e.target.value);
+                        setPOffset(0);
+                      }}
+                    >
+                      <option value="">All Types</option>
+                      {pFilters?.question_types.map((t) => (
+                        <option key={t} value={t}>
+                          {t}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="jm-field">
+                    <label htmlFor="p-attempt">Attempt Status</label>
+                    <select
+                      id="p-attempt"
+                      className="jm-select"
+                      value={pAttemptStatus}
+                      onChange={(e) => {
+                        setPAttemptStatus(e.target.value);
+                        setPOffset(0);
+                      }}
+                    >
+                      <option value="all">All</option>
+                      <option value="unattempted">Unattempted</option>
+                      <option value="attempted">Attempted</option>
+                      <option value="correct">Correct</option>
+                      <option value="wrong">Incorrect</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="jm-field">
+                  <label htmlFor="p-order">Sort Order</label>
+                  <select
+                    id="p-order"
+                    className="jm-select"
+                    value={pOrder}
+                    onChange={(e) => {
+                      setPOrder(e.target.value);
+                      setPOffset(0);
+                    }}
+                  >
+                    <option value="default">Auto (Random if unfiltered)</option>
+                    <option value="random">Always Random</option>
+                    <option value="year_desc">Newest First (2026 → 2024)</option>
+                    <option value="year_asc">Oldest First (2024 → 2026)</option>
+                    <option value="difficulty">Difficulty (Basic → Advanced)</option>
+                  </select>
+                </div>
+
+                <button
+                  type="button"
+                  className="jm-reset-btn"
+                  onClick={() => {
+                    setPSubject(hubTab === 'all-pyqs' ? '' : hubTab);
+                    setPChapter('');
+                    setPTopic('');
+                    setPYear('');
+                    setPDifficulty('');
+                    setPType('');
+                    setPAttemptStatus('all');
+                    setPOrder('default');
+                    setPOffset(0);
+                  }}
+                >
+                  Reset / Randomize
+                </button>
+              </aside>
+            )}
 
             <section className="jm-feed">
               <div className="jm-toolbar">
@@ -572,148 +1055,31 @@ export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = '
 
               {pLoading ? (
                 <div className="jm-card">Loading questions...</div>
+              ) : pError ? (
+                <div className="jm-card">
+                  <strong>Unable to fetch questions from backend:</strong> {pError}
+                </div>
               ) : pItems.length === 0 ? (
                 <div className="jm-card">No questions match this filter combination.</div>
               ) : (
-                pItems.map((q, idx) => {
-                  const att = attempts[q.id];
-                  const res = checkResults[q.id];
-                  const inDoubt = doubtIds.has(q.id);
-                  const opts =
-                    q.question_type === 'MCQ'
-                      ? q.options_json && Object.keys(q.options_json).length > 0
-                        ? Object.entries(q.options_json)
-                        : [
-                            ['A', 'Option A (see image)'],
-                            ['B', 'Option B (see image)'],
-                            ['C', 'Option C (see image)'],
-                            ['D', 'Option D (see image)'],
-                          ]
-                      : [];
-
-                  return (
-                    <article key={q.id} className="jm-card">
-                      <div className="jm-card-meta">
-                        <div className="jm-badges">
-                          <span className="jm-badge">#{pOffset + idx + 1}</span>
-                          {att ? (
-                            <span
-                              className={`jm-badge ${att.is_correct ? 'jm-badge--correct' : 'jm-badge--wrong'}`}
-                            >
-                              {att.is_correct ? 'Attempted • Correct' : 'Attempted • Incorrect'}
-                            </span>
-                          ) : (
-                            <span className="jm-badge">Unattempted</span>
-                          )}
-                          <span className="jm-badge jm-badge--subject">{q.subject}</span>
-                          <span className="jm-badge">
-                            {q.chapter} › {q.topic}
-                          </span>
-                        </div>
-                        <div className="jm-badges">
-                          <span className="jm-badge jm-badge--warn">{q.difficulty}</span>
-                          <span className="jm-badge jm-badge--type">{q.question_type}</span>
-                          {q.year && <span className="jm-badge">{q.year}</span>}
-                        </div>
-                      </div>
-
-                      <MathText text={q.content_latex} className="jm-question-body" />
-
-                      {q.image_url && (
-                        <img src={q.image_url} alt="Question diagram" className="jm-question-img" />
-                      )}
-
-                      {q.question_type === 'MCQ' ? (
-                        <div className="jm-options-grid">
-                          {opts.map(([key, val]) => (
-                            <button
-                              key={key}
-                              type="button"
-                              className={`jm-opt-btn ${
-                                selectedMcq[q.id] === key ? 'jm-opt-btn--selected' : ''
-                              }`}
-                              onClick={() =>
-                                setSelectedMcq((prev) => ({ ...prev, [q.id]: key }))
-                              }
-                            >
-                              <span className="jm-opt-key">{key}.</span>
-                              <MathText text={val} />
-                            </button>
-                          ))}
-                        </div>
-                      ) : (
-                        <div className="jm-num-row">
-                          <input
-                            type="text"
-                            className="jm-num-input"
-                            placeholder="Enter numerical answer"
-                            value={numInputs[q.id] || ''}
-                            onChange={(e) =>
-                              setNumInputs((prev) => ({ ...prev, [q.id]: e.target.value }))
-                            }
-                          />
-                        </div>
-                      )}
-
-                      <div className="jm-actions-row">
-                        <button
-                          type="button"
-                          className="jm-submit-btn"
-                          disabled={
-                            q.question_type === 'MCQ'
-                              ? !selectedMcq[q.id]
-                              : !(numInputs[q.id] || '').trim()
-                          }
-                          onClick={() => handlePracticeSubmit(q)}
-                        >
-                          Submit Answer
-                        </button>
-
-                        <div className="jm-doubt-controls">
-                          <select
-                            className="jm-tag-select"
-                            value={selectedTags[q.id] || 'Concept Gap'}
-                            onChange={(e) =>
-                              setSelectedTags((prev) => ({
-                                ...prev,
-                                [q.id]: e.target.value as FailureTag,
-                              }))
-                            }
-                          >
-                            {FAILURE_TAGS.map((tag) => (
-                              <option key={tag} value={tag}>
-                                {tag}
-                              </option>
-                            ))}
-                          </select>
-                          <button
-                            type="button"
-                            className={`jm-doubt-btn ${inDoubt ? 'jm-doubt-btn--added' : ''}`}
-                            onClick={() => handleAddDoubt(q.id)}
-                          >
-                            {inDoubt ? 'In Doubt Queue ✓' : '+ Add to Doubt Queue'}
-                          </button>
-                        </div>
-                      </div>
-
-                      {res && (
-                        <div
-                          className={`jm-result-box ${
-                            res.is_correct ? 'jm-result-box--correct' : 'jm-result-box--wrong'
-                          }`}
-                        >
-                          <strong>
-                            {res.is_correct ? 'Correct!' : 'Incorrect'} — Answer: {res.correct_answer} (
-                            {res.marks_awarded > 0 ? `+${res.marks_awarded}` : res.marks_awarded} marks)
-                          </strong>
-                          {res.solution_latex && (
-                            <MathText text={res.solution_latex} className="jm-solution" />
-                          )}
-                        </div>
-                      )}
-                    </article>
-                  );
-                })
+                pItems.map((q, idx) => (
+                  <PyqSolverCard
+                    key={q.id}
+                    question={q}
+                    displayIndex={pOffset + idx + 1}
+                    attempt={attempts[q.id]}
+                    checkResult={checkResults[q.id]}
+                    inDoubt={doubtIds.has(q.id)}
+                    selectedMcqValue={selectedMcq[q.id]}
+                    numInputValue={numInputs[q.id] || ''}
+                    selectedTag={selectedTags[q.id] || 'Concept Gap'}
+                    onSelectMcq={handleSelectMcq}
+                    onChangeNumInput={handleChangeNumInput}
+                    onSelectTag={(qId, tag) => setSelectedTags((prev) => ({ ...prev, [qId]: tag }))}
+                    onSubmit={handlePracticeSubmit}
+                    onAddDoubt={handleAddDoubt}
+                  />
+                ))
               )}
             </section>
           </div>
@@ -985,6 +1351,10 @@ export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = '
 
               {dLoading ? (
                 <div className="jm-card">Loading Doubt Queue...</div>
+              ) : dError ? (
+                <div className="jm-card">
+                  <strong>Unable to load Doubt Queue:</strong> {dError}
+                </div>
               ) : dItems.length === 0 ? (
                 <div className="jm-card">
                   No doubts in this view. Add questions from the Practice PYQs tab using "+ Add to Doubt Queue".
@@ -997,11 +1367,11 @@ export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = '
                       ? d.options_json && Object.keys(d.options_json).length > 0
                         ? Object.entries(d.options_json)
                         : [
-                            ['A', 'Option A (see image)'],
-                            ['B', 'Option B (see image)'],
-                            ['C', 'Option C (see image)'],
-                            ['D', 'Option D (see image)'],
-                          ]
+                          ['A', 'Option A (see image)'],
+                          ['B', 'Option B (see image)'],
+                          ['C', 'Option C (see image)'],
+                          ['D', 'Option D (see image)'],
+                        ]
                       : [];
 
                   return (
@@ -1010,13 +1380,12 @@ export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = '
                         <div className="jm-badges">
                           <span className="jm-badge">Queue #{dOffset + idx + 1}</span>
                           <span
-                            className={`jm-badge ${
-                              d.status === 'cleared'
-                                ? 'jm-badge--correct'
-                                : d.status === 'reviewed'
+                            className={`jm-badge ${d.status === 'cleared'
+                              ? 'jm-badge--correct'
+                              : d.status === 'reviewed'
                                 ? 'jm-badge--warn'
                                 : 'jm-badge--wrong'
-                            }`}
+                              }`}
                           >
                             {d.status} (streak {d.review_streak})
                           </span>
@@ -1044,9 +1413,8 @@ export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = '
                             <button
                               key={key}
                               type="button"
-                              className={`jm-opt-btn ${
-                                dSelectedMcq[d.doubt_id] === key ? 'jm-opt-btn--selected' : ''
-                              }`}
+                              className={`jm-opt-btn ${dSelectedMcq[d.doubt_id] === key ? 'jm-opt-btn--selected' : ''
+                                }`}
                               onClick={() =>
                                 setDSelectedMcq((prev) => ({ ...prev, [d.doubt_id]: key }))
                               }
@@ -1095,9 +1463,8 @@ export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = '
 
                       {res && (
                         <div
-                          className={`jm-result-box ${
-                            res.is_correct ? 'jm-result-box--correct' : 'jm-result-box--wrong'
-                          }`}
+                          className={`jm-result-box ${res.is_correct ? 'jm-result-box--correct' : 'jm-result-box--wrong'
+                            }`}
                         >
                           <strong>
                             {res.is_correct ? 'Correct!' : 'Incorrect'} — Answer: {res.correct_answer}{' '}

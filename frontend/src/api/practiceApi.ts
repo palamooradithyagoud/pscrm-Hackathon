@@ -6,6 +6,8 @@ export interface TopicOption {
 export interface ChapterNode {
   chapter: string;
   count: number;
+  year_counts?: Record<string, number>;
+  year_avg_per_shift?: Record<string, number>;
   topics: TopicOption[];
 }
 
@@ -13,6 +15,15 @@ export interface SubjectNode {
   subject: string;
   count: number;
   chapters: ChapterNode[];
+}
+
+export interface ChapterYearTrend {
+  year: number;
+  shifts: number;
+  total: number;
+  mcq: number;
+  numerical: number;
+  avg_per_shift: number;
 }
 
 export interface PracticeFiltersResponse {
@@ -139,6 +150,27 @@ async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
 
 export async function getPracticeFilters(): Promise<PracticeFiltersResponse> {
   return fetchJson<PracticeFiltersResponse>('/api/pyqs/filters?exam=JEE_MAIN');
+}
+
+export interface ChapterSummaryResponse {
+  exam_code: string;
+  subject: string;
+  chapter: string;
+  total_questions: number;
+  year_counts: Record<string, number>;
+  year_avg_per_shift: Record<string, number>;
+  mcq_count: number;
+  numerical_count: number;
+  topics: TopicOption[];
+  trends: ChapterYearTrend[];
+}
+
+export async function getChapterSummary(
+  subject: string,
+  chapter: string,
+): Promise<ChapterSummaryResponse> {
+  const qs = new URLSearchParams({ exam: 'JEE_MAIN', subject, chapter });
+  return fetchJson<ChapterSummaryResponse>(`/api/pyqs/chapter-summary?${qs.toString()}`);
 }
 
 export async function getPracticeQuestions(params: URLSearchParams): Promise<PaginatedQuestionsResponse> {

@@ -3,6 +3,7 @@
 from functools import lru_cache
 from pathlib import Path
 from typing import List
+from urllib.parse import quote_plus
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -21,21 +22,34 @@ class Settings(BaseSettings):
     DEBUG: bool = True
     CORS_ORIGINS: str = "http://localhost:5173,http://localhost:3000"
 
-    DATABASE_URL: str
+    DATABASE_URL: str = ""
+    POSTGRES_HOST: str = ""
+    POSTGRES_PORT: int = 5432
+    POSTGRES_DB: str = "postgres"
+    POSTGRES_USER: str = "postgres"
+    POSTGRES_PASSWORD: str = ""
+
     SUPABASE_URL: str = ""
     SUPABASE_ANON_KEY: str = ""
     SUPABASE_SERVICE_ROLE_KEY: str = ""
 
     @property
     def async_database_url(self) -> str:
-        """Convert standard postgresql:// URL to postgresql+asyncpg:// for SQLAlchemy."""
-        if self.DATABASE_URL.startswith("postgresql+asyncpg://"):
-            return self.DATABASE_URL
-        if self.DATABASE_URL.startswith("postgresql://"):
-            return self.DATABASE_URL.replace("postgresql://", "postgresql+asyncpg://", 1)
-        if self.DATABASE_URL.startswith("postgres://"):
-            return self.DATABASE_URL.replace("postgres://", "postgresql+asyncpg://", 1)
-        return self.DATABASE_URL
+        """Convert standard postgresql:// URL (or host/password fields) to postgresql+asyncpg://."""
+        raw_url = self.DATABASE_URL.strip()
+        if not raw_url and self.POSTGRES_HOST.strip() and self.POSTGRES_PASSWORD.strip():
+            user = quote_plus(self.POSTGRES_USER.strip() or "postgres")
+            password = quote_plus(self.POSTGRES_PASSWORD.strip())
+            host = self.POSTGRES_HOST.strip()
+            db_name = self.POSTGRES_DB.strip() or "postgres"
+            return f"postgresql+asyncpg://{user}:{password}@{host}:{self.POSTGRES_PORT}/{db_name}"
+        if raw_url.startswith("postgresql+asyncpg://"):
+            return raw_url
+        if raw_url.startswith("postgresql://"):
+            return raw_url.replace("postgresql://", "postgresql+asyncpg://", 1)
+        if raw_url.startswith("postgres://"):
+            return raw_url.replace("postgres://", "postgresql+asyncpg://", 1)
+        return raw_url
 
     @property
     def cors_origin_list(self) -> List[str]:
