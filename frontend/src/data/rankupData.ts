@@ -136,27 +136,27 @@ export const WHY_LEROVA_DATA = {
   features: [
     {
       variant: 'chat',
-      tag: '{ mentors }',
-      title: 'Learn From Industry Experts',
-      text: 'Gain practical insights from experienced professionals who understand the skills that matter in the real world.',
-    },
-    {
-      variant: 'clock',
-      tag: '{ flexible }',
-      title: 'Learn on Your Schedule',
-      text: 'Fit learning into your day with flexible lessons designed to work around your life and commitments.',
+      tag: '{ resources }',
+      title: 'Learning From High-Quality Resources',
+      text: 'Study curated notes, trusted references, and structured exam lessons built around concepts that truly matter.',
     },
     {
       variant: 'blocks',
-      tag: '{ practical }',
-      title: 'Focus on Practical Skills',
-      text: 'Explore hands-on projects, useful techniques, and knowledge you can apply beyond the classroom.',
+      tag: '{ practice }',
+      title: 'Practice From High-Quality Resources',
+      text: 'Solve exam-grade problems, targeted drills, and high-yield question sets to sharpen speed and accuracy.',
+    },
+    {
+      variant: 'clock',
+      tag: '{ scroll & learn }',
+      title: 'Scroll and Learn',
+      text: 'Review key formulas, visual breakdowns, and bite-sized concepts in a smooth, focused scroll whenever you have a minute.',
     },
     {
       variant: 'chart',
       tag: '{ progress }',
-      title: 'Make Progress That Matters',
-      text: 'Build confidence, track your learning journey, and keep moving toward your personal and professional goals.',
+      title: 'Progress',
+      text: 'Build confidence, track your accuracy trends, and keep moving steadily toward your target exam rank.',
     },
   ] as FeatureItem[],
 };
