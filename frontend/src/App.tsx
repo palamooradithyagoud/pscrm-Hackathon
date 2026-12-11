@@ -60,7 +60,7 @@ export function App() {
   }
 
   if (path === JEE_MAIN_PATH) {
-    return <JeeMainPage />;
+    return <JeeMainPage onBack={() => navigateTo(GET_STARTED_PATH)} />;
   }
 
   return (
