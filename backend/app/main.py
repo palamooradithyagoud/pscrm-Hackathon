@@ -7,30 +7,6 @@ from pydantic import BaseModel, HttpUrl
 from .config import Settings, get_settings
 from .mux_service import MuxService
 
-SAMPLE_LESSONS: List[Dict[str, str]] = [
-    {
-        "id": "jee-phy-modern",
-        "title": "Modern Physics · Dual Nature & Photoelectric Effect",
-        "subject": "Physics",
-        "chapter": "Modern Physics",
-        "durationLabel": "04:12",
-    },
-    {
-        "id": "jee-chem-coord",
-        "title": "Coordination Compounds · Crystal Field Splitting",
-        "subject": "Chemistry",
-        "chapter": "Coordination Compounds",
-        "durationLabel": "05:30",
-    },
-    {
-        "id": "jee-math-vec3d",
-        "title": "Vectors & 3D · Shortest Distance Between Skew Lines",
-        "subject": "Mathematics",
-        "chapter": "Vectors & 3D Geometry",
-        "durationLabel": "03:48",
-    },
-]
-
 
 class CreateAssetRequest(BaseModel):
     url: HttpUrl
@@ -71,16 +47,12 @@ def create_app() -> FastAPI:
 
     @app.get("/api/mux/config")
     async def mux_config(cfg: Settings = Depends(get_settings)) -> Dict[str, Any]:
-        """Expose public Mux Data envKey and sample playback configuration."""
-        lessons = [
-            {**lesson, "playbackId": cfg.mux_default_playback_id}
-            for lesson in SAMPLE_LESSONS
-        ]
+        """Expose public Mux Data envKey and playback configuration."""
         return {
             "envKey": cfg.mux_env_key.strip(),
             "videoApiConfigured": cfg.is_video_api_configured,
-            "defaultPlaybackId": cfg.mux_default_playback_id,
-            "lessons": lessons,
+            "defaultPlaybackId": cfg.mux_default_playback_id.strip(),
+            "lessons": [],
         }
 
     @app.get("/api/mux/assets")

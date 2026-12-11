@@ -45,7 +45,8 @@ def test_health_and_mux_config():
         body = cfg.json()
         assert body["envKey"] == "test_mux_env_key"
         assert body["videoApiConfigured"] is False
-        assert len(body["lessons"]) == 3
+        assert body["defaultPlaybackId"] == ""
+        assert body["lessons"] == []
 
 
 def test_mux_assets_and_uploads_without_video_token():

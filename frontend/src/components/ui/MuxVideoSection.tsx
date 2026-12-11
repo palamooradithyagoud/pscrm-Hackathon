@@ -7,8 +7,6 @@ import {
   MuxConfigResponse,
 } from '../../api/muxApi';
 
-const FALLBACK_PLAYBACK_ID = 'DS00Spx1CV902MCtPj5WknGlR102V5HFkDe';
-
 interface ReelItem {
   id: string;
   playbackId: string;
@@ -26,12 +24,15 @@ interface MuxVideoSectionProps {
   onBack?: () => void;
 }
 
+const EMPTY_REEL_KEY = 'empty-reel';
+
 const getMuxPosterUrl = (playbackId: string): string =>
   `https://image.mux.com/${encodeURIComponent(playbackId)}/thumbnail.jpg?width=720&height=1280&fit_mode=smartcrop`;
 
 export const MuxVideoSection: React.FC<MuxVideoSectionProps> = ({ onBack }) => {
   const [config, setConfig] = useState<MuxConfigResponse | null>(null);
   const [assets, setAssets] = useState<MuxAssetSummary[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isMuted, setIsMuted] = useState(true);
   const [isPaused, setIsPaused] = useState(false);
@@ -52,7 +53,9 @@ export const MuxVideoSection: React.FC<MuxVideoSectionProps> = ({ onBack }) => {
       setConfig(cfg);
       setAssets(assetRes.items);
     } catch {
-      // Fall back to default public stream when backend is temporarily unreachable
+      // Leave reels empty if backend is unreachable
+    } finally {
+      setLoaded(true);
     }
   }, []);
 
@@ -66,8 +69,8 @@ export const MuxVideoSection: React.FC<MuxVideoSectionProps> = ({ onBack }) => {
       .map((asset) => ({
         id: `asset-${asset.id}`,
         playbackId: asset.playback_id,
-        title: asset.passthrough || `Mux Asset ${asset.id.slice(0, 8)}`,
-        subject: 'Mux Asset',
+        title: asset.passthrough || `Reel ${asset.id.slice(0, 8)}`,
+        subject: 'Mux',
         meta: asset.duration ? `${Math.round(asset.duration)}s` : asset.status,
       }));
 
@@ -87,26 +90,31 @@ export const MuxVideoSection: React.FC<MuxVideoSectionProps> = ({ onBack }) => {
       return lessons;
     }
 
-    return [
-      {
-        id: 'default-reel',
-        playbackId: config?.defaultPlaybackId || FALLBACK_PLAYBACK_ID,
-        title: 'Modern Physics · Dual Nature & Photoelectric Effect',
-        subject: 'Physics',
-        meta: '04:12',
-      },
-    ];
+    const defaultId = config?.defaultPlaybackId?.trim();
+    if (defaultId) {
+      return [
+        {
+          id: 'default-reel',
+          playbackId: defaultId,
+          title: 'Mux Stream',
+          subject: 'Mux',
+          meta: '9:16',
+        },
+      ];
+    }
+
+    return [];
   }, [assets, config]);
 
   useEffect(() => {
-    if (activeIndex >= reels.length) {
+    if (reels.length > 0 && activeIndex >= reels.length) {
       setActiveIndex(0);
     }
   }, [activeIndex, reels.length]);
 
   useEffect(() => {
     const root = feedRef.current;
-    if (!root) return;
+    if (!root || reels.length === 0) return;
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -179,6 +187,83 @@ export const MuxVideoSection: React.FC<MuxVideoSectionProps> = ({ onBack }) => {
     setCommentInput('');
   };
 
+  const renderRightActions = (reelId: string) => {
+    const isLiked = Boolean(likedIds[reelId]);
+    const isSaved = Boolean(savedIds[reelId]);
+    const commentCount = (commentsById[reelId] ?? []).length;
+
+    return (
+      <div className="gs-reel-rail">
+        <button
+          type="button"
+          className={`gs-reel-action-btn ${isLiked ? 'gs-reel-action-btn--liked' : ''}`}
+          onClick={() => toggleLike(reelId)}
+          aria-label={isLiked ? 'Unlike reel' : 'Like reel'}
+          aria-pressed={isLiked}
+        >
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill={isLiked ? 'currentColor' : 'none'}
+            aria-hidden="true"
+          >
+            <path
+              d="M12 20.5L10.55 19.18C5.4 14.51 2 11.43 2 7.65C2 4.56 4.42 2.15 7.5 2.15C9.24 2.15 10.91 2.96 12 4.24C13.09 2.96 14.76 2.15 16.5 2.15C19.58 2.15 22 4.56 22 7.65C22 11.43 18.6 14.51 13.45 19.19L12 20.5Z"
+              stroke="currentColor"
+              strokeWidth="1.9"
+              strokeLinejoin="round"
+            />
+          </svg>
+          <span className="gs-reel-action-label">{isLiked ? 'Liked' : 'Like'}</span>
+        </button>
+
+        <button
+          type="button"
+          className="gs-reel-action-btn"
+          onClick={() => setCommentReelId(reelId)}
+          aria-label="Comments"
+        >
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path
+              d="M21 11.5C21 16.19 16.97 20 12 20C10.55 20 9.18 19.68 7.97 19.1L3 20.5L4.35 16.3C3.5 14.92 3 13.27 3 11.5C3 6.81 7.03 3 12 3C16.97 3 21 6.81 21 11.5Z"
+              stroke="currentColor"
+              strokeWidth="1.9"
+              strokeLinejoin="round"
+            />
+          </svg>
+          <span className="gs-reel-action-label">
+            {commentCount > 0 ? commentCount : 'Comment'}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          className={`gs-reel-action-btn ${isSaved ? 'gs-reel-action-btn--saved' : ''}`}
+          onClick={() => toggleSave(reelId)}
+          aria-label={isSaved ? 'Remove bookmark' : 'Save reel'}
+          aria-pressed={isSaved}
+        >
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill={isSaved ? 'currentColor' : 'none'}
+            aria-hidden="true"
+          >
+            <path
+              d="M6 4C6 3.45 6.45 3 7 3H17C17.55 3 18 3.45 18 4V21L12 17.5L6 21V4Z"
+              stroke="currentColor"
+              strokeWidth="1.9"
+              strokeLinejoin="round"
+            />
+          </svg>
+          <span className="gs-reel-action-label">{isSaved ? 'Saved' : 'Save'}</span>
+        </button>
+      </div>
+    );
+  };
+
   const activeComments = commentReelId ? (commentsById[commentReelId] ?? []) : [];
 
   return (
@@ -244,160 +329,103 @@ export const MuxVideoSection: React.FC<MuxVideoSectionProps> = ({ onBack }) => {
         </button>
       </div>
 
-      {/* Vertical Scroll-Snap 9:16 Reels Feed */}
+      {/* Full-Screen 9:16 Reels Feed (or empty 9:16 stage until videos are added) */}
       <div ref={feedRef} className="gs-reels-feed" aria-label="9:16 Reels Feed">
-        {reels.map((reel, idx) => {
-          const isActive = idx === activeIndex;
-          const posterUrl = getMuxPosterUrl(reel.playbackId);
-          const isLiked = Boolean(likedIds[reel.id]);
-          const isSaved = Boolean(savedIds[reel.id]);
-          const commentCount = (commentsById[reel.id] ?? []).length;
-
-          return (
-            <div
-              key={reel.id}
-              ref={(el) => {
-                slideRefs.current[idx] = el;
-              }}
-              data-reel-index={idx}
-              className="gs-reel-slide"
-            >
-              <div className="gs-reel-frame">
-                {isActive ? (
-                  <MuxPlayer
-                    ref={playerRef}
-                    key={reel.id}
-                    playbackId={reel.playbackId}
-                    envKey={config?.envKey || undefined}
-                    streamType="on-demand"
-                    autoPlay={isMuted ? 'muted' : 'any'}
-                    muted={isMuted}
-                    loop
-                    playsInline
-                    accentColor="#e6007e"
-                    poster={posterUrl}
-                    title={reel.title}
-                    metadata={{
-                      video_id: reel.playbackId,
-                      video_title: reel.title,
-                    }}
-                    style={{
-                      width: '100%',
-                      height: '100%',
-                      display: 'block',
-                      '--media-object-fit': 'cover',
-                      '--media-object-position': 'center',
-                      '--controls': 'none',
-                      '--controls-backdrop-color': 'transparent',
-                    }}
-                  />
-                ) : (
-                  <img
-                    src={posterUrl}
-                    alt={reel.title}
-                    className="gs-reel-poster"
-                    loading="lazy"
-                  />
-                )}
-
-                {/* Tap-to-Play/Pause Surface */}
-                <button
-                  type="button"
-                  className="gs-reel-tap-layer"
-                  onClick={handleTogglePlay}
-                  aria-label={isPaused ? 'Play reel' : 'Pause reel'}
-                >
-                  {isActive && isPaused && (
-                    <span className="gs-reel-paused-pill" aria-hidden="true">
-                      <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M8 5.5V18.5L19 12L8 5.5Z" />
-                      </svg>
-                    </span>
-                  )}
-                </button>
-
-                {/* Bottom-Left Reel Info Overlay */}
-                <div className="gs-reel-caption-overlay">
-                  <div className="gs-reel-tags">
-                    <span className="gs-reel-subject-tag">{reel.subject}</span>
-                    <span className="gs-reel-meta-tag">{reel.meta}</span>
-                  </div>
-                  <h2 className="gs-reel-title">{reel.title}</h2>
+        {reels.length === 0 ? (
+          <div className="gs-reel-slide">
+            <div className="gs-reel-frame">
+              {loaded && (
+                <div className="gs-reel-empty-state">
+                  <span className="gs-reel-empty-title">No videos yet</span>
                 </div>
+              )}
+              {renderRightActions(EMPTY_REEL_KEY)}
+            </div>
+          </div>
+        ) : (
+          reels.map((reel, idx) => {
+            const isActive = idx === activeIndex;
+            const posterUrl = getMuxPosterUrl(reel.playbackId);
 
-                {/* Right-Bottom Reel Actions: Like, Comment, Save Only */}
-                <div className="gs-reel-rail">
+            return (
+              <div
+                key={reel.id}
+                ref={(el) => {
+                  slideRefs.current[idx] = el;
+                }}
+                data-reel-index={idx}
+                className="gs-reel-slide"
+              >
+                <div className="gs-reel-frame">
+                  {isActive ? (
+                    <MuxPlayer
+                      ref={playerRef}
+                      key={reel.id}
+                      playbackId={reel.playbackId}
+                      envKey={config?.envKey || undefined}
+                      streamType="on-demand"
+                      autoPlay={isMuted ? 'muted' : 'any'}
+                      muted={isMuted}
+                      loop
+                      playsInline
+                      accentColor="#e6007e"
+                      poster={posterUrl}
+                      title={reel.title}
+                      metadata={{
+                        video_id: reel.playbackId,
+                        video_title: reel.title,
+                      }}
+                      style={{
+                        width: '100%',
+                        height: '100%',
+                        display: 'block',
+                        '--media-object-fit': 'cover',
+                        '--media-object-position': 'center',
+                        '--controls': 'none',
+                        '--controls-backdrop-color': 'transparent',
+                      }}
+                    />
+                  ) : (
+                    <img
+                      src={posterUrl}
+                      alt={reel.title}
+                      className="gs-reel-poster"
+                      loading="lazy"
+                    />
+                  )}
+
+                  {/* Tap-to-Play/Pause Surface */}
                   <button
                     type="button"
-                    className={`gs-reel-action-btn ${isLiked ? 'gs-reel-action-btn--liked' : ''}`}
-                    onClick={() => toggleLike(reel.id)}
-                    aria-label={isLiked ? 'Unlike reel' : 'Like reel'}
-                    aria-pressed={isLiked}
+                    className="gs-reel-tap-layer"
+                    onClick={handleTogglePlay}
+                    aria-label={isPaused ? 'Play reel' : 'Pause reel'}
                   >
-                    <svg
-                      width="22"
-                      height="22"
-                      viewBox="0 0 24 24"
-                      fill={isLiked ? 'currentColor' : 'none'}
-                      aria-hidden="true"
-                    >
-                      <path
-                        d="M12 20.5L10.55 19.18C5.4 14.51 2 11.43 2 7.65C2 4.56 4.42 2.15 7.5 2.15C9.24 2.15 10.91 2.96 12 4.24C13.09 2.96 14.76 2.15 16.5 2.15C19.58 2.15 22 4.56 22 7.65C22 11.43 18.6 14.51 13.45 19.19L12 20.5Z"
-                        stroke="currentColor"
-                        strokeWidth="1.9"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                    <span className="gs-reel-action-label">{isLiked ? 'Liked' : 'Like'}</span>
+                    {isActive && isPaused && (
+                      <span className="gs-reel-paused-pill" aria-hidden="true">
+                        <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor">
+                          <path d="M8 5.5V18.5L19 12L8 5.5Z" />
+                        </svg>
+                      </span>
+                    )}
                   </button>
 
-                  <button
-                    type="button"
-                    className="gs-reel-action-btn"
-                    onClick={() => setCommentReelId(reel.id)}
-                    aria-label="Comments"
-                  >
-                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                      <path
-                        d="M21 11.5C21 16.19 16.97 20 12 20C10.55 20 9.18 19.68 7.97 19.1L3 20.5L4.35 16.3C3.5 14.92 3 13.27 3 11.5C3 6.81 7.03 3 12 3C16.97 3 21 6.81 21 11.5Z"
-                        stroke="currentColor"
-                        strokeWidth="1.9"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                    <span className="gs-reel-action-label">
-                      {commentCount > 0 ? commentCount : 'Comment'}
-                    </span>
-                  </button>
+                  {/* Bottom-Left Reel Caption */}
+                  <div className="gs-reel-caption-overlay">
+                    <div className="gs-reel-tags">
+                      <span className="gs-reel-subject-tag">{reel.subject}</span>
+                      <span className="gs-reel-meta-tag">{reel.meta}</span>
+                    </div>
+                    <h2 className="gs-reel-title">{reel.title}</h2>
+                  </div>
 
-                  <button
-                    type="button"
-                    className={`gs-reel-action-btn ${isSaved ? 'gs-reel-action-btn--saved' : ''}`}
-                    onClick={() => toggleSave(reel.id)}
-                    aria-label={isSaved ? 'Remove bookmark' : 'Save reel'}
-                    aria-pressed={isSaved}
-                  >
-                    <svg
-                      width="20"
-                      height="20"
-                      viewBox="0 0 24 24"
-                      fill={isSaved ? 'currentColor' : 'none'}
-                      aria-hidden="true"
-                    >
-                      <path
-                        d="M6 4C6 3.45 6.45 3 7 3H17C17.55 3 18 3.45 18 4V21L12 17.5L6 21V4Z"
-                        stroke="currentColor"
-                        strokeWidth="1.9"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                    <span className="gs-reel-action-label">{isSaved ? 'Saved' : 'Save'}</span>
-                  </button>
+                  {/* Right-Bottom Reel Actions: Like, Comment, Save Only */}
+                  {renderRightActions(reel.id)}
                 </div>
               </div>
-            </div>
-          );
-        })}
+            );
+          })
+        )}
       </div>
 
       {/* Compact Comments Sheet when Comment icon is tapped */}
