@@ -7,7 +7,7 @@ from app.core.database import check_database_health
 router = APIRouter(tags=["Health"])
 
 
-@router.get("/health")
+@router.get("/health/db")
 async def health_check() -> dict[str, str]:
     """Verify API and PostgreSQL database connectivity."""
     try:

@@ -54,6 +54,7 @@ interface RollButtonProps {
   variant?: 'dark' | 'white' | 'glass' | 'outline' | 'soft';
   href?: string;
   fullWidth?: boolean;
+  className?: string;
   onClick?: (e: React.MouseEvent<HTMLAnchorElement | HTMLButtonElement>) => void;
 }
 
@@ -62,9 +63,17 @@ export const RollButton: React.FC<RollButtonProps> = ({
   variant = 'dark',
   href,
   fullWidth = false,
+  className,
   onClick,
 }) => {
-  const cls = `lerova-btn lerova-btn--${variant} ${fullWidth ? 'lerova-btn--full' : ''}`;
+  const cls = [
+    'lerova-btn',
+    `lerova-btn--${variant}`,
+    fullWidth ? 'lerova-btn--full' : '',
+    className ?? '',
+  ]
+    .filter(Boolean)
+    .join(' ');
   const content = (
     <span className="lerova-btn-roll preset-button">
       <span className="lerova-btn-track">
@@ -195,24 +204,38 @@ export const BlurCharacters: React.FC<{
     return <Plain className={className}>{text}</Plain>;
   }
 
+  const words = text.split(' ');
+  let charOffset = 0;
+
   return (
     <Tag className={className} aria-label={text}>
-      {Array.from(text).map((char, idx) => (
-        <motion.span
-          key={idx}
-          style={{ display: 'inline-block', whiteSpace: char === ' ' ? 'pre' : undefined }}
-          initial={{ filter: 'blur(8px)', opacity: 0.001, y: 40 }}
-          animate={{ filter: 'blur(0px)', opacity: 1, y: 0 }}
-          transition={{
-            type: 'spring',
-            bounce: 0,
-            duration: 0.9,
-            delay: 0.05 + idx * startDelay,
-          }}
-        >
-          {char}
-        </motion.span>
-      ))}
+      {words.map((word, wIdx) => {
+        const start = charOffset;
+        charOffset += word.length + 1;
+        return (
+          <React.Fragment key={wIdx}>
+            <span style={{ display: 'inline-block', whiteSpace: 'nowrap' }}>
+              {Array.from(word).map((char, cIdx) => (
+                <motion.span
+                  key={cIdx}
+                  style={{ display: 'inline-block' }}
+                  initial={{ filter: 'blur(8px)', opacity: 0.001, y: 40 }}
+                  animate={{ filter: 'blur(0px)', opacity: 1, y: 0 }}
+                  transition={{
+                    type: 'spring',
+                    bounce: 0,
+                    duration: 0.9,
+                    delay: 0.05 + (start + cIdx) * startDelay,
+                  }}
+                >
+                  {char}
+                </motion.span>
+              ))}
+            </span>
+            {wIdx < words.length - 1 ? ' ' : ''}
+          </React.Fragment>
+        );
+      })}
     </Tag>
   );
 };

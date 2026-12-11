@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { CourseItem, FEATURED_COURSES_DATA } from '../../data/rankupData';
-import { ClockIcon, StackIcon, StarIcon } from '../ui/Icons';
+import { CheckIcon, StackIcon } from '../ui/Icons';
 import {
   BlurWords,
   Chip,
@@ -66,34 +66,33 @@ export const CoursesSection: React.FC<CoursesSectionProps> = ({ onSelectCourse }
                     }
                   }}
                 >
-                  <img
-                    src={course.image}
-                    alt={course.title}
-                    className="course-card-photo"
-                    loading="lazy"
-                  />
-                  <div className="course-card-shade" />
+                  <div
+                    className="course-card-canvas"
+                    style={{ backgroundColor: course.canvasBg }}
+                  >
+                    <img
+                      src={course.image}
+                      alt={course.title}
+                      className="course-card-cartoon"
+                      loading="eager"
+                      decoding="sync"
+                    />
+                    <span className="course-card-num preset-tag">{course.featureNumber}</span>
+                  </div>
 
                   <div className="course-card-content">
-                    <div className="course-card-mark">
-                      <span className="course-card-mark-dot" />
-                    </div>
-
                     <div className="course-card-heading">
                       <div className="course-card-title-row">
                         <h3 className="preset-h3-large course-card-title">{course.title}</h3>
-                        <div className="course-card-rating">
-                          <StarIcon size={15} color="#f5b93a" />
-                          <span className="preset-button" style={{ color: '#f5b93a' }}>
-                            {course.rating}
-                          </span>
+                        <div className="course-card-mark">
+                          <span className="course-card-mark-dot" />
                         </div>
                       </div>
 
                       <div className="course-card-meta preset-body-md">
                         <span style={{ color: 'var(--token-white-56)' }}>{course.category}</span>
                         <span style={{ color: 'var(--token-white-56)' }}>·</span>
-                        <span style={{ color: 'var(--token-white-56)' }}>{course.price}</span>
+                        <span style={{ color: 'var(--token-white-56)' }}>{course.subtitleTag}</span>
                       </div>
                     </div>
 
@@ -104,13 +103,13 @@ export const CoursesSection: React.FC<CoursesSectionProps> = ({ onSelectCourse }
                       <div className="course-card-stat">
                         <StackIcon size={16} color="#ffffff" />
                         <span className="preset-body-sm" style={{ color: 'var(--token-white-82)' }}>
-                          {course.lessons}
+                          {course.highlights[0]}
                         </span>
                       </div>
                       <div className="course-card-stat">
-                        <ClockIcon size={16} color="#ffffff" />
+                        <CheckIcon size={16} color="#ffffff" />
                         <span className="preset-body-sm" style={{ color: 'var(--token-white-82)' }}>
-                          {course.duration}
+                          {course.highlights[1]}
                         </span>
                       </div>
                     </div>

@@ -13,7 +13,7 @@ from app.services.analytics import (
 
 
 def test_health_endpoint(client: TestClient) -> None:
-    resp = client.get("/api/health")
+    resp = client.get("/api/health/db")
     assert resp.status_code == 200
     assert resp.json() == {"status": "ok", "database": "connected"}
 

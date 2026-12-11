@@ -4,12 +4,55 @@ import { NAV_LINKS } from '../../data/rankupData';
 import { PlusIcon } from '../ui/Icons';
 import { LEROVA_EASE, Logo, RollButton } from '../ui/MotionPrimitives';
 
-export const Navbar: React.FC = () => {
+interface NavbarProps {
+  onGetStarted?: () => void;
+}
+
+export const Navbar: React.FC<NavbarProps> = ({ onGetStarted }) => {
   const { scrollY } = useScroll();
   const [hidden, setHidden] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeHref, setActiveHref] = useState('#top');
+  const [getStartedFilled, setGetStartedFilled] = useState(false);
   const lastYRef = useRef(0);
+  const navTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (navTimerRef.current !== null) {
+        window.clearTimeout(navTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleGetStartedClick = (
+    e: React.MouseEvent<HTMLAnchorElement | HTMLButtonElement>,
+    closeMobile = false,
+  ) => {
+    if (!onGetStarted || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+      if (closeMobile) {
+        setMobileOpen(false);
+      }
+      return;
+    }
+
+    e.preventDefault();
+    if (getStartedFilled) {
+      return;
+    }
+
+    setGetStartedFilled(true);
+    navTimerRef.current = window.setTimeout(() => {
+      if (closeMobile) {
+        setMobileOpen(false);
+      }
+      onGetStarted();
+    }, 380);
+  };
+
+  const getStartedBtnClass = `nav-get-started-btn ${
+    getStartedFilled ? 'nav-get-started-btn--filled' : ''
+  }`;
 
   useMotionValueEvent(scrollY, 'change', (latest) => {
     const delta = latest - lastYRef.current;
@@ -26,10 +69,8 @@ export const Navbar: React.FC = () => {
       { id: 'featured', href: '#featured' },
       { id: 'how-it-works', href: '#featured' },
       { id: 'experience', href: '#featured' },
-      { id: 'instructors', href: '#featured' },
       { id: 'stories', href: '#featured' },
-      { id: 'resources', href: '#resources' },
-      { id: 'faq', href: '#resources' },
+      { id: 'faq', href: '#newsletter' },
       { id: 'newsletter', href: '#newsletter' },
     ];
     const handleScroll = () => {
@@ -86,7 +127,13 @@ export const Navbar: React.FC = () => {
 
           <div className="nav-side-right">
             <div className="nav-action-tab">
-              <RollButton label="Get Started" variant="dark" href="#featured" />
+              <RollButton
+                label="Get Started"
+                variant="dark"
+                href="/get-started"
+                className={getStartedBtnClass}
+                onClick={(e) => handleGetStartedClick(e)}
+              />
             </div>
           </div>
         </div>
@@ -152,9 +199,10 @@ export const Navbar: React.FC = () => {
                   <RollButton
                     label="Get Started"
                     variant="dark"
-                    href="#featured"
+                    href="/get-started"
                     fullWidth
-                    onClick={() => setMobileOpen(false)}
+                    className={getStartedBtnClass}
+                    onClick={(e) => handleGetStartedClick(e, true)}
                   />
                 </div>
               </motion.div>

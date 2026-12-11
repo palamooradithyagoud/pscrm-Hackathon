@@ -91,7 +91,6 @@ export const Footer: React.FC = () => {
           <p className="preset-body-md" style={{ color: 'var(--token-ink)' }}>
             {FOOTER_DATA.copyright}
           </p>
-          <p className="preset-body-sm">{FOOTER_DATA.previewNote}</p>
         </div>
       </div>
     </footer>
