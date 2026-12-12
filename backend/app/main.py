@@ -1,11 +1,11 @@
 """Unified FastAPI application entrypoint (Mux Video + Phase 1 Practice & Doubt Queue)."""
 
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
 
-from fastapi import Depends, FastAPI, Query
+from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel, HttpUrl
 
 from .config import Settings as MuxSettings, get_settings as get_mux_settings
@@ -20,7 +20,18 @@ from .routers.health import router as health_router
 from .routers.mocks import router as mocks_router
 from .routers.pyqs import router as pyqs_router
 
-STATIC_DIR = Path(__file__).resolve().parent / "static"
+BACKEND_ROOT = Path(__file__).resolve().parent.parent
+FRONTEND_DIST_CANDIDATES = (
+    BACKEND_ROOT / "frontend_dist",
+    BACKEND_ROOT.parent / "frontend" / "dist",
+)
+
+
+def _resolve_frontend_dist() -> Optional[Path]:
+    for candidate in FRONTEND_DIST_CANDIDATES:
+        if (candidate / "index.html").is_file():
+            return candidate.resolve()
+    return None
 
 
 class CreateAssetRequest(BaseModel):
@@ -64,16 +75,21 @@ def create_app() -> FastAPI:
     def get_mux_service(cfg: MuxSettings = Depends(get_mux_settings)) -> MuxService:
         return MuxService(cfg)
 
-    @app.get("/", include_in_schema=False)
-    @app.get("/practice", include_in_schema=False)
-    async def practice_preview() -> FileResponse:
-        """Serve the standalone Practice Section preview UI."""
-        return FileResponse(STATIC_DIR / "practice.html")
+    frontend_dist = _resolve_frontend_dist()
+    remote_frontend_url = core_settings.FRONTEND_BASE_URL.strip().rstrip("/")
+    has_remote_frontend = bool(
+        remote_frontend_url
+        and not any(host in remote_frontend_url for host in ("localhost", "127.0.0.1"))
+    )
 
-    @app.get("/doubts", include_in_schema=False)
-    async def doubts_preview() -> FileResponse:
-        """Serve the standalone Doubt Queue preview UI."""
-        return FileResponse(STATIC_DIR / "doubts.html")
+    @app.get("/", include_in_schema=False)
+    async def root_landing_page():
+        """Serve the RankUp React landing page (or redirect to Vercel frontend if configured)."""
+        if frontend_dist is not None:
+            return FileResponse(frontend_dist / "index.html")
+        if has_remote_frontend:
+            return RedirectResponse(url=remote_frontend_url, status_code=307)
+        return JSONResponse({"status": "ok", "service": "RankUp API"})
 
     @app.get("/api/health")
     async def health(cfg: MuxSettings = Depends(get_mux_settings)) -> Dict[str, Any]:
@@ -159,6 +175,18 @@ def create_app() -> FastAPI:
     async def create_mux_reels_quiz(body: ReelsQuizRequest) -> ReelsQuizResponse:
         """Generate a 3-question quiz grounded in the previous 3 Mux Trick Bits videos."""
         return await generate_reels_quiz(body)
+
+    if frontend_dist is not None:
+        @app.get("/{full_path:path}", include_in_schema=False)
+        async def spa_fallback(full_path: str):
+            """Serve built frontend assets or fall back to index.html for client-side routes."""
+            if full_path == "api" or full_path.startswith("api/"):
+                raise HTTPException(status_code=404, detail="API route not found")
+            if full_path:
+                target = (frontend_dist / full_path).resolve()
+                if target.is_relative_to(frontend_dist) and target.is_file():
+                    return FileResponse(target)
+            return FileResponse(frontend_dist / "index.html")
 
     return app
 
