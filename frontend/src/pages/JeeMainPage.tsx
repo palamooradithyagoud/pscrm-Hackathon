@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SimilarPyqItem } from '../api/aiApi';
 import {
   addToDoubtQueue,
@@ -125,6 +125,8 @@ export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = '
   const [pError, setPError] = useState<string | null>(null);
 
   const [attempts, setAttempts] = useState<AttemptMap>(loadLocalAttempts);
+  const attemptsRef = useRef<AttemptMap>(attempts);
+  attemptsRef.current = attempts;
   const [selectedMcq, setSelectedMcq] = useState<Record<string, string>>({});
   const [numInputs, setNumInputs] = useState<Record<string, string>>({});
   const [checkResults, setCheckResults] = useState<Record<string, CheckAnswerResponse>>({});
@@ -221,7 +223,8 @@ export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = '
         if (pDifficulty) params.set('difficulty', pDifficulty);
         if (pType) params.set('question_type', pType);
 
-        const attemptIds = Object.keys(attempts);
+        const currentAttempts = attemptsRef.current;
+        const attemptIds = Object.keys(currentAttempts);
         if (pAttemptStatus === 'attempted') {
           if (attemptIds.length === 0) {
             setPItems([]);
@@ -233,7 +236,7 @@ export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = '
         } else if (pAttemptStatus === 'unattempted') {
           attemptIds.forEach((id) => params.append('exclude_ids', id));
         } else if (pAttemptStatus === 'correct') {
-          const ids = attemptIds.filter((id) => attempts[id].is_correct);
+          const ids = attemptIds.filter((id) => currentAttempts[id].is_correct);
           if (ids.length === 0) {
             setPItems([]);
             setPTotal(0);
@@ -242,7 +245,7 @@ export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = '
           }
           ids.forEach((id) => params.append('include_ids', id));
         } else if (pAttemptStatus === 'wrong') {
-          const ids = attemptIds.filter((id) => !attempts[id].is_correct);
+          const ids = attemptIds.filter((id) => !currentAttempts[id].is_correct);
           if (ids.length === 0) {
             setPItems([]);
             setPTotal(0);
@@ -265,7 +268,7 @@ export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = '
         setPLoading(false);
       }
     },
-    [pSubject, pChapter, pTopic, pYear, pDifficulty, pType, pAttemptStatus, pOrder, attempts],
+    [pSubject, pChapter, pTopic, pYear, pDifficulty, pType, pAttemptStatus, pOrder],
   );
 
   useEffect(() => {

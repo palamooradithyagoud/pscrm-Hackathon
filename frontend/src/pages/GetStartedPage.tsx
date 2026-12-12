@@ -52,6 +52,10 @@ interface GetStartedPageProps {
   onOpenDoubts?: () => void;
   onOpenAi?: () => void;
   onOpenFlashCards?: () => void;
+  onOpenMock?: () => void;
+  onOpenRoadmaps?: () => void;
+  onOpenFriendMock?: () => void;
+  onLogout?: () => void;
 }
 
 /** Layout-only mobile design shell rendered at /get-started. */
@@ -60,6 +64,10 @@ export const GetStartedPage: React.FC<GetStartedPageProps> = ({
   onOpenDoubts,
   onOpenAi,
   onOpenFlashCards,
+  onOpenMock,
+  onOpenRoadmaps,
+  onOpenFriendMock,
+  onLogout,
 }) => {
   const [activeTab, setActiveTab] = useState<DockTab>('home');
   const [showStickyPill, setShowStickyPill] = useState(false);
@@ -134,7 +142,7 @@ export const GetStartedPage: React.FC<GetStartedPageProps> = ({
         ) : (
           <>
             {/* Sticky Top Header (transparent over hero at top -> light magenta + center pill on scroll) */}
-            <header className="gs-sticky-header" aria-hidden="true">
+            <header className="gs-sticky-header">
           <motion.div
             className="gs-sticky-backdrop"
             style={{ opacity: stickyBgOpacity }}
@@ -220,7 +228,30 @@ export const GetStartedPage: React.FC<GetStartedPageProps> = ({
               </motion.div>
             </div>
 
-            <div className="gs-circle-slot gs-circle-slot--accent" />
+            <button
+              type="button"
+              className="gs-circle-slot gs-circle-slot--accent gs-logout-btn"
+              onClick={() => onLogout?.()}
+              aria-label="Logout"
+              title="Logout"
+            >
+              <svg
+                width="13"
+                height="13"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <polyline points="16 17 21 12 16 7" />
+                <line x1="21" y1="12" x2="9" y2="12" />
+              </svg>
+              <span>Logout</span>
+            </button>
           </div>
         </header>
 
@@ -318,7 +349,19 @@ export const GetStartedPage: React.FC<GetStartedPageProps> = ({
 
               {/* Horizontal Quick Tile Strip */}
               <div className="gs-tile-strip">
-                <div className="gs-tile-slot">
+                <div
+                  className="gs-tile-slot"
+                  role="button"
+                  tabIndex={0}
+                  style={{ cursor: 'pointer' }}
+                  onClick={() => onOpenFriendMock?.()}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onOpenFriendMock?.();
+                    }
+                  }}
+                >
                   <div className="gs-tile-box">
                     <img
                       src="/feature-art/study-group.png"
@@ -328,15 +371,27 @@ export const GetStartedPage: React.FC<GetStartedPageProps> = ({
                   </div>
                   <span className="gs-tile-label">Friend Mock</span>
                 </div>
-                <div className="gs-tile-slot">
+                <div
+                  className="gs-tile-slot"
+                  role="button"
+                  tabIndex={0}
+                  style={{ cursor: 'pointer' }}
+                  onClick={() => onOpenRoadmaps?.()}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onOpenRoadmaps?.();
+                    }
+                  }}
+                >
                   <div className="gs-tile-box gs-tile-box--circle">
                     <img
-                      src="/feature-art/news.png"
-                      alt="News"
+                      src="/feature-art/roadmaps.png"
+                      alt="Roadmaps"
                       className="gs-tile-icon"
                     />
                   </div>
-                  <span className="gs-tile-label">News</span>
+                  <span className="gs-tile-label">Roadmaps</span>
                 </div>
                 <div className="gs-tile-slot">
                   <div className="gs-tile-box">
@@ -397,6 +452,10 @@ export const GetStartedPage: React.FC<GetStartedPageProps> = ({
                     onClick={() => {
                       if (id === 'doubts' && onOpenDoubts) {
                         onOpenDoubts();
+                        return;
+                      }
+                      if (id === 'mock' && onOpenMock) {
+                        onOpenMock();
                         return;
                       }
                       setActiveTab(id);

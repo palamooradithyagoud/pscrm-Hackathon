@@ -1,0 +1,500 @@
+/* Login & Segregated Friend Mock Workspace Styling */
+
+.fm-auth-shell {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  background: linear-gradient(155deg, #fce7f3 0%, #f8fafc 55%, #eff6ff 100%);
+  font-family: 'Manrope', system-ui, -apple-system, sans-serif;
+}
+
+.fm-auth-card {
+  width: 100%;
+  max-width: 440px;
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 24px;
+  padding: 28px;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.08);
+}
+
+.fm-auth-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+
+.fm-auth-brand {
+  font-size: 14px;
+  font-weight: 800;
+  color: #db2777;
+  background: #fdf2f8;
+  padding: 5px 12px;
+  border-radius: 999px;
+}
+
+.fm-auth-title {
+  margin: 0 0 6px;
+  font-size: 24px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.fm-auth-sub {
+  margin: 0 0 20px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #475569;
+}
+
+.fm-viewport {
+  min-height: 100dvh;
+  width: 100%;
+  background: #f8fafc;
+  color: #0f172a;
+  font-family: 'Manrope', system-ui, -apple-system, sans-serif;
+}
+
+.fm-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: linear-gradient(135deg, #f7bddd 0%, #ee91c4 100%);
+  box-shadow: 0 4px 20px rgba(23, 23, 23, 0.08);
+}
+
+.fm-header-inner {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 12px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.fm-header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.fm-header-left h1 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.fm-user-pill {
+  background: rgba(255, 255, 255, 0.9);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.fm-pill-btn {
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.92);
+  color: #171717;
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.fm-container {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 24px 20px 56px;
+}
+
+/* Segregated Section Tabs */
+.fm-seg-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 6px;
+  margin-bottom: 22px;
+}
+
+.fm-seg-tab {
+  border: none;
+  background: transparent;
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #475569;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.fm-seg-tab--active {
+  background: #171717;
+  color: #ffffff;
+}
+
+.fm-badge-count {
+  background: #fde047;
+  color: #171717;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.fm-card {
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 20px;
+  padding: 24px;
+  box-shadow: 0 6px 24px rgba(15, 23, 42, 0.04);
+  margin-bottom: 20px;
+}
+
+.fm-card h2 {
+  margin: 0 0 6px;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.fm-card-sub {
+  margin: 0 0 18px;
+  font-size: 13px;
+  color: #64748b;
+}
+
+.fm-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.fm-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.fm-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.fm-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fm-field span {
+  font-size: 12px;
+  font-weight: 700;
+  color: #334155;
+}
+
+.fm-field input,
+.fm-field select,
+.fm-field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 14px;
+  font-family: inherit;
+  background: #ffffff;
+  color: #0f172a;
+}
+
+.fm-primary-btn {
+  border: none;
+  background: #171717;
+  color: #ffffff;
+  border-radius: 12px;
+  padding: 12px 18px;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.fm-primary-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.fm-secondary-btn {
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  border-radius: 10px;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.fm-link-btn {
+  border: none;
+  background: transparent;
+  color: #2563eb;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 4px;
+}
+
+.fm-alert {
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 14px;
+}
+
+.fm-alert--error {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+}
+
+.fm-alert--info {
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1e40af;
+}
+
+.fm-alert--success {
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #166534;
+}
+
+/* Rooms & Invites */
+.fm-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fm-row-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 14px;
+  background: #f8fafc;
+}
+
+.fm-row-title {
+  font-size: 15px;
+  font-weight: 800;
+  color: #0f172a;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+.fm-row-meta {
+  font-size: 12px;
+  color: #64748b;
+  margin-top: 2px;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+.fm-status-chip {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 999px;
+  text-transform: capitalize;
+  background: #e2e8f0;
+  color: #1e293b;
+}
+
+.fm-status-chip--active {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.fm-status-chip--lobby {
+  background: #fef08a;
+  color: #854d0e;
+}
+
+.fm-status-chip--completed {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+/* Test Runner inside Friend Mock */
+.fm-test-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+}
+
+.fm-timer-pill {
+  background: #ef4444;
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 13px;
+  padding: 6px 14px;
+  border-radius: 999px;
+}
+
+.fm-q-palette {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.fm-q-dot {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.fm-q-dot--active {
+  border-color: #171717;
+  background: #171717;
+  color: #ffffff;
+}
+
+.fm-q-dot--answered {
+  background: #dcfce7;
+  border-color: #16a34a;
+  color: #166534;
+}
+
+.fm-opt-btn {
+  width: 100%;
+  text-align: left;
+  border: 1.5px solid #e2e8f0;
+  background: #ffffff;
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 14px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.fm-opt-btn--selected {
+  border-color: #2563eb;
+  background: #eff6ff;
+  font-weight: 700;
+}
+
+/* Leaderboard & Comparison Table */
+.fm-table-wrap {
+  overflow-x: auto;
+}
+
+.fm-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.fm-table th,
+.fm-table td {
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.fm-table th {
+  font-size: 11px;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+.fm-stat-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 14px;
+  text-align: center;
+}
+
+.fm-stat-val {
+  font-size: 22px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.fm-stat-lbl {
+  font-size: 11px;
+  font-weight: 700;
+  color: #64748b;
+  margin-top: 2px;
+}
+
+@media (max-width: 768px) {
+  .fm-header-inner {
+    flex-wrap: wrap;
+    padding: 10px 14px;
+    gap: 8px;
+  }
+  .fm-user-pill {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 11px;
+  }
+  .fm-container {
+    padding: 16px 12px 44px;
+  }
+  .fm-card {
+    padding: 16px 14px;
+    border-radius: 16px;
+  }
+  .fm-card h2 {
+    font-size: 16px;
+    overflow-wrap: break-word;
+  }
+  .fm-stat-val {
+    font-size: 18px;
+  }
+  .fm-grid-2,
+  .fm-grid-3 {
+    grid-template-columns: 1fr;
+  }
+  .fm-seg-tabs {
+    grid-template-columns: 1fr;
+  }
+  .fm-row-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
