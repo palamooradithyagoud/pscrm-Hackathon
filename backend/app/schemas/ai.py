@@ -211,7 +211,7 @@ MentorBlock = Annotated[
 
 
 class MentorResponsePayload(BaseModel):
-    blocks: list[MentorBlock] = Field(..., min_length=3, max_length=14)
+    blocks: list[MentorBlock] = Field(..., min_length=3, max_length=20)
 
     @model_validator(mode="after")
     def _ensure_explanation_visual_and_quiz(self) -> "MentorResponsePayload":

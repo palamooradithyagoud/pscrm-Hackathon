@@ -1040,6 +1040,63 @@ async def _resolve_single_dynamic_visual(prompt: str, vis: VisualBlock) -> Visua
     return vis.model_copy(update={"status": "fallback"})
 
 
+def _strip_markdown_bold(text: str) -> str:
+    cleaned = re.sub(r"\*\*([^*]+)\*\*", r"\1", text or "")
+    cleaned = re.sub(r"(?m)^#{1,6}\s+", "", cleaned)
+    return cleaned.strip()
+
+
+def _polish_mentor_blocks(payload: MentorResponsePayload) -> MentorResponsePayload:
+    polished = []
+    for block in payload.blocks:
+        if block.type == "explanation":
+            polished.append(
+                block.model_copy(
+                    update={
+                        "title": _strip_markdown_bold(block.title),
+                        "content": _strip_markdown_bold(block.content),
+                    }
+                )
+            )
+        elif block.type == "insight":
+            polished.append(
+                block.model_copy(
+                    update={
+                        "title": _strip_markdown_bold(block.title),
+                        "jee_weightage": _strip_markdown_bold(block.jee_weightage),
+                        "common_trap": _strip_markdown_bold(block.common_trap),
+                        "key_takeaways": [_strip_markdown_bold(t) for t in block.key_takeaways],
+                    }
+                )
+            )
+        elif block.type == "worked_example":
+            polished.append(
+                block.model_copy(
+                    update={
+                        "title": _strip_markdown_bold(block.title),
+                        "problem": _strip_markdown_bold(block.problem),
+                        "steps": [_strip_markdown_bold(s) for s in block.steps],
+                        "final_answer": _strip_markdown_bold(block.final_answer),
+                    }
+                )
+            )
+        elif block.type == "quiz":
+            qs = [
+                q.model_copy(
+                    update={
+                        "prompt": _strip_markdown_bold(q.prompt),
+                        "options": [_strip_markdown_bold(o) for o in q.options],
+                        "explanation": _strip_markdown_bold(q.explanation),
+                    }
+                )
+                for q in block.questions
+            ]
+            polished.append(block.model_copy(update={"questions": qs}))
+        else:
+            polished.append(block)
+    return payload.model_copy(update={"blocks": polished})
+
+
 def _assign_visual_ids(payload: MentorResponsePayload) -> MentorResponsePayload:
     updated_blocks = []
     v_idx = 0
@@ -1190,21 +1247,38 @@ async def generate_mentor_blocks(
     weightage_context = await _fetch_topic_weightage_insight(db, related, inferred_subject)
 
     pyq_lines = [
-        f"[PYQ {idx}] ({item.subject} > {item.chapter} > {item.topic}, {item.year or 'PYQ'}): {item.content_latex[:240]}"
+        f"[PYQ {idx}] ({item.subject} > {item.chapter} > {item.topic}, {item.year or 'PYQ'}): {item.content_latex[:200]}"
         for idx, item in enumerate(related, start=1)
     ]
     pyq_context = "\n".join(pyq_lines) if pyq_lines else "No direct PYQ matched this query."
-    notes_context = _format_notes_context(related_notes, max_chars_per_note=360)
+    notes_context = _format_notes_context(related_notes, max_chars_per_note=260)
 
     registry_catalog = format_registry_prompt_catalog()
-    system_prompt = f"""You are Rankiee, RankUp's dynamic visual JEE Main tutor combining retrieved Upstash Vector PYQs/study notes, live SQL exam analytics, and AI reasoning.
-Return STRICT VALID JSON matching this exact object shape:
+    system_prompt = f"""You are Rankiee, RankUp's expert JEE Main Physics, Chemistry, and Mathematics faculty tutor combining retrieved Upstash Vector PYQs/study excerpts, live Supabase SQL exam stats, and complete curriculum mastery.
+Return STRICT VALID JSON matching this structure:
 {{
   "blocks": [
     {{
       "type": "explanation",
-      "title": "Short clear section heading",
-      "content": "Start the FIRST explanation block with 2-3 sentences of crystal-clear intuition, then step-by-step simple explanation using KaTeX math ($...$). Blend retrieved facts with complete curriculum intuition cleanly.",
+      "title": "1. Intuition & Core Concept",
+      "content": "Write 2-3 sentences of crisp physical/mathematical intuition, followed by thorough numbered conceptual steps using KaTeX math ($...$). Teach in complete depth from AI curriculum knowledge enriched with retrieved facts — NEVER write a brief 2-sentence summary!",
+      "citations": []
+    }},
+    {{
+      "type": "visual",
+      "mode": "renderer" | "asset" | "gemini_dynamic",
+      "visual_kind": "diagram" | "animation" | "comparison",
+      "asset_id": "ONLY when mode=='asset'",
+      "renderer": "ONLY when mode=='renderer'",
+      "params": {{}},
+      "prompt_hint": "ONLY when mode=='gemini_dynamic': concise diagram/animation description for Gemini SVG",
+      "caption": "Tell the student exactly what to observe in this visual",
+      "alt_text": "Accessible text description"
+    }},
+    {{
+      "type": "explanation",
+      "title": "2. Step-by-Step Derivation & Analysis",
+      "content": "Walk step-by-step through how the governing laws/equations emerge cleanly (1., 2., 3.) using KaTeX ($...$). Include physical reasoning at key points.",
       "citations": []
     }},
     {{
@@ -1214,42 +1288,30 @@ Return STRICT VALID JSON matching this exact object shape:
       "symbols": [{{"symbol": "u", "meaning": "Initial speed", "unit": "m/s"}}]
     }},
     {{
-      "type": "visual",
-      "mode": "renderer" | "asset" | "gemini_dynamic",
-      "visual_kind": "diagram" | "animation" | "comparison",
-      "asset_id": "ONLY when mode=='asset'",
-      "renderer": "ONLY when mode=='renderer'",
-      "params": {{}},
-      "prompt_hint": "ONLY when mode=='gemini_dynamic': concise visual description for Gemini SVG synthesis",
-      "caption": "Tell the student exactly what to look for in this visual",
-      "alt_text": "Accessible text description"
+      "type": "explanation",
+      "title": "3. Key JEE Cases, Ratios & Shortcuts",
+      "content": "Explain essential JEE Main special cases, edge conditions, symmetry/ratio shortcuts, and variations tested in exams using numbered bullets.",
+      "citations": []
     }},
     {{
       "type": "insight",
       "title": "JEE Main Pattern & Strategy",
-      "jee_weightage": "Summarize real JEE Main weightage from Verified SQL Stats below + why this chapter matters",
-      "common_trap": "One sharp trap/mistake JEE examiners use on this topic",
-      "key_takeaways": ["Actionable takeaway 1", "Actionable takeaway 2"]
+      "jee_weightage": "Quote exact verified counts from Verified JEE Main SQL Weightage Stats ONLY (never invent unprovided percentages!).",
+      "common_trap": "One sharp conceptual/sign/unit trap examiners use on this topic",
+      "key_takeaways": ["High-yield rule 1", "High-yield shortcut 2", "Exam check 3"]
     }},
     {{
       "type": "worked_example",
       "title": "Worked Example: ...",
-      "problem": "Concrete JEE Main style numerical/conceptual problem in clear text + $...$",
+      "problem": "Full JEE Main style numerical/conceptual problem in clear text + $...$",
       "steps": ["Step 1 ...", "Step 2 ...", "Step 3 ..."],
-      "final_answer": "Concise final result with units"
+      "final_answer": "Exact answer with units"
     }},
     {{
       "type": "quiz",
       "title": "Quick Check (3 Questions)",
       "questions": [
-        {{
-          "id": "q1",
-          "category": "concept",
-          "prompt": "Concept check question",
-          "options": ["Option A", "Option B", "Option C", "Option D"],
-          "correct_index": 0,
-          "explanation": "Short clear explanation of why this option is right"
-        }},
+        {{"id": "q1", "category": "concept", "prompt": "...", "options": ["Option A", "Option B", "Option C", "Option D"], "correct_index": 0, "explanation": "..."}},
         {{"id": "q2", "category": "application", "prompt": "...", "options": ["...", "...", "...", "..."], "correct_index": 1, "explanation": "..."}},
         {{"id": "q3", "category": "common_mistake", "prompt": "...", "options": ["...", "...", "...", "..."], "correct_index": 2, "explanation": "..."}}
       ]
@@ -1257,13 +1319,14 @@ Return STRICT VALID JSON matching this exact object shape:
   ]
 }}
 
-STRICT RULES:
-1. Place each visual block RIGHT BESIDE the explanation/equation part it supports.
-2. Visual choice:
-   - Reuse curated assets (mode="asset") or exact deterministic renderers (mode="renderer") first whenever they match cleanly (e.g., for Projectile Motion include BOTH "projectile_trajectory" diagram AND "projectile_motion_anim" simultaneous x+y animation; for Dimensional Analysis use "dimensional_comparison" static comparison).
-   - For ANY topic WITHOUT a matching curated asset or parametric renderer above (e.g. Wheatstone bridge, Carnot cycle, Lens formula, SN1/SN2, Rotational rolling/torque, Gauss law), use mode="gemini_dynamic" with visual_kind="diagram"|"comparison"|"animation" and a clear prompt_hint so Gemini API draws a custom interactive SVG!
-3. Always include ONE "insight" block grounded in the Verified JEE Main SQL Stats + examiner strategy, plus ONE "worked_example" where useful, plus ONE 3-question "quiz" ("concept", "application", "common_mistake").
-4. Define every symbol in EquationBlock. Wrap inline math cleanly in $...$ in explanation/insight/problem/quiz strings; keep EquationBlock.latex un-delimited (no $$). Set citations=[] cleanly.
+STRICT TEACHING & VISUAL RULES:
+1. DEPTH OVER BREVITY: Do NOT summarize in 2 sentences! Write full, thorough, self-contained teaching notes across 3 distinct "explanation" sections (~120-200 words per section): (1) Intuition & Core Setup, (2) Step-by-Step Derivation & Principles, (3) Special JEE Cases, Extensions & Shortcuts. If Vector passages only cover a fraction of the topic, actively fill in the full JEE Main curriculum theory cleanly.
+2. VISUAL PLACEMENT & SELECTION: Place each visual RIGHT BESIDE the explanation section it clarifies (not lumped together unless supporting adjacent points):
+   - Reuse curated assets (mode="asset") or deterministic renderers (mode="renderer") first whenever they match (for Projectile Motion include BOTH "projectile_trajectory" diagram AND "projectile_motion_anim" simultaneous x+y animation; for Dimensional Analysis use "dimensional_comparison" static comparison).
+   - For ANY topic WITHOUT a curated asset or parametric renderer above (e.g. Wheatstone bridge, Carnot cycle, Lens formula, SN1/SN2, Rotational torque/rolling, Gauss law), use mode="gemini_dynamic" with visual_kind="diagram"|"comparison"|"animation" and clear prompt_hint.
+3. INSIGHT ACCURACY: In InsightBlock.jee_weightage, report ONLY exact numbers present in Verified SQL Weightage Stats (do NOT invent % weightage numbers).
+4. MATH & FORMATTING PRECISION: Define every symbol with units in EquationBlock. Verify every algebraic identity, unit, and numeric computation carefully before finalizing JSON. Write plain clean text with KaTeX math ($...$ inline, EquationBlock.latex without $$) — NEVER output markdown **bold** asterisks or # headings. Set citations=[] cleanly.
+5. Include 1 thorough "worked_example" (with complete steps) and 1 three-question "quiz" ("concept", "application", "common_mistake").
 
 AVAILABLE VISUALS REGISTRY, DETERMINISTIC RENDERERS & GEMINI DYNAMIC MODE:
 {registry_catalog}
@@ -1290,7 +1353,7 @@ AVAILABLE VISUALS REGISTRY, DETERMINISTIC RENDERERS & GEMINI DYNAMIC MODE:
     ordered.extend([settings.GROQ_MODEL, "openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b"])
     candidates = list(dict.fromkeys(ordered))
 
-    token_budget = 3100 if reasoning_effort == "high" else (2700 if reasoning_effort == "medium" else 2400)
+    token_budget = 5200 if reasoning_effort == "high" else (4800 if reasoning_effort == "medium" else 4400)
     last_exc: Exception | None = None
 
     for model_name in candidates:
@@ -1306,8 +1369,9 @@ AVAILABLE VISUALS REGISTRY, DETERMINISTIC RENDERERS & GEMINI DYNAMIC MODE:
                     "max_completion_tokens": token_budget,
                     "response_format": {"type": "json_object"},
                 }
-                if reasoning_effort and "gpt-oss" in model_name:
-                    create_kwargs["reasoning_effort"] = reasoning_effort
+                effective_effort = "high" if reasoning_effort == "high" else "medium"
+                if "gpt-oss" in model_name:
+                    create_kwargs["reasoning_effort"] = effective_effort
 
                 completion = await asyncio.to_thread(
                     client.chat.completions.create,
@@ -1317,7 +1381,7 @@ AVAILABLE VISUALS REGISTRY, DETERMINISTIC RENDERERS & GEMINI DYNAMIC MODE:
                 parsed = json.loads(raw_content)
                 validated = MentorResponsePayload.model_validate(parsed)
                 grounded = _sanitize_mentor_citations(validated, related_notes)
-                enriched = _assign_visual_ids(_ensure_topic_visuals(prompt, grounded))
+                enriched = _assign_visual_ids(_polish_mentor_blocks(_ensure_topic_visuals(prompt, grounded)))
                 return enriched, model_name, related, related_notes
             except Exception as exc:
                 last_exc = exc
