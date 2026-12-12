@@ -1,4 +1,4 @@
-const apiUrl = (path: string) => `/api${path}`;
+import { apiUrl } from './apiClient';
 
 export interface AuthUser {
   user_id: string;

@@ -1,7 +1,6 @@
+import { apiUrl } from './apiClient';
 import { getAuthHeaders } from './authApi';
 import { MockQuestionItem } from './mocksApi';
-
-const apiUrl = (path: string) => `/api${path}`;
 
 export interface FriendMockAnswerSubmission {
   question_id: string;

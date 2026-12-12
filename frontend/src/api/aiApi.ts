@@ -1,3 +1,4 @@
+import { apiUrl } from './apiClient';
 import { QuestionItem } from './practiceApi';
 
 export interface SimilarPyqItem extends QuestionItem {
@@ -142,7 +143,7 @@ export interface StudySearchResponse {
 }
 
 async function postAiJson<T>(url: string, body: unknown): Promise<T> {
-  const res = await fetch(url, {
+  const res = await fetch(apiUrl(url), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -155,7 +156,7 @@ async function postAiJson<T>(url: string, body: unknown): Promise<T> {
 }
 
 export async function getAiStatus(): Promise<AiStatusResponse> {
-  const res = await fetch('/api/ai/status');
+  const res = await fetch(apiUrl('/api/ai/status'));
   if (!res.ok) {
     throw new Error(`AI status failed (${res.status})`);
   }
@@ -243,7 +244,7 @@ export async function askAiDoubtStream(
   callbacks: AskDoubtStreamCallbacks = {},
   signal?: AbortSignal,
 ): Promise<void> {
-  const res = await fetch('/api/ai/ask/stream', {
+  const res = await fetch(apiUrl('/api/ai/ask/stream'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({

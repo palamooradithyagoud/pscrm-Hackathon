@@ -1,3 +1,5 @@
+import { apiUrl } from './apiClient';
+
 export interface TopicOption {
   topic: string;
   count: number;
@@ -141,7 +143,7 @@ export interface DoubtReviewResponse {
 }
 
 async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, init);
+  const res = await fetch(apiUrl(url), init);
   if (!res.ok) {
     const text = await res.text();
     throw new Error(text || `Request failed (${res.status})`);

@@ -1,3 +1,5 @@
+import { apiUrl } from './apiClient';
+
 export interface MuxLessonItem {
   id: string;
   title: string;
@@ -44,12 +46,12 @@ async function parseJsonOrThrow<T>(res: Response): Promise<T> {
 }
 
 export async function fetchMuxConfig(): Promise<MuxConfigResponse> {
-  const res = await fetch('/api/mux/config');
+  const res = await fetch(apiUrl('/api/mux/config'));
   return parseJsonOrThrow<MuxConfigResponse>(res);
 }
 
 export async function fetchMuxAssets(): Promise<MuxAssetsResponse> {
-  const res = await fetch('/api/mux/assets');
+  const res = await fetch(apiUrl('/api/mux/assets'));
   return parseJsonOrThrow<MuxAssetsResponse>(res);
 }
 
@@ -58,7 +60,7 @@ export async function createMuxDirectUpload(title?: string): Promise<{
   url: string;
   status: string;
 }> {
-  const res = await fetch('/api/mux/uploads', {
+  const res = await fetch(apiUrl('/api/mux/uploads'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -77,7 +79,7 @@ export async function getMuxUploadStatus(uploadId: string): Promise<{
   status: string;
   asset_id?: string;
 }> {
-  const res = await fetch(`/api/mux/uploads/${encodeURIComponent(uploadId)}`);
+  const res = await fetch(apiUrl(`/api/mux/uploads/${encodeURIComponent(uploadId)}`));
   const payload = await parseJsonOrThrow<{
     data: { id: string; status: string; asset_id?: string };
   }>(res);
@@ -105,7 +107,7 @@ export async function generateMuxReelsQuiz(
   playbackIds: string[],
   titles: string[] = [],
 ): Promise<ReelsQuizResponse> {
-  const res = await fetch('/api/mux/reels-quiz', {
+  const res = await fetch(apiUrl('/api/mux/reels-quiz'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -120,7 +122,7 @@ export async function createMuxAssetFromUrl(
   url: string,
   title?: string,
 ): Promise<MuxAssetSummary> {
-  const res = await fetch('/api/mux/assets', {
+  const res = await fetch(apiUrl('/api/mux/assets'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ url, title }),

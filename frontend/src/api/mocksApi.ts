@@ -1,3 +1,4 @@
+import { apiUrl } from './apiClient';
 import { FailureTag } from './practiceApi';
 
 export type SubjectName = 'Physics' | 'Chemistry' | 'Mathematics';
@@ -129,7 +130,7 @@ export interface MockSubmitResponse {
 }
 
 async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, init);
+  const res = await fetch(apiUrl(url), init);
   if (!res.ok) {
     const txt = await res.text();
     throw new Error(txt || `Request failed (${res.status})`);

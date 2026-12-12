@@ -8,7 +8,10 @@ from pathlib import Path
 import re
 from typing import Any
 
-import fitz  # PyMuPDF
+try:
+    import fitz  # PyMuPDF
+except ImportError:  # pragma: no cover - only required for local PDF ingestion
+    fitz = None  # type: ignore[assignment]
 from upstash_vector import Vector
 
 NARAYANA_NAMESPACE = "narayana_mlm"
@@ -264,6 +267,9 @@ def chunk_pdf_file(
     """Extract and section-aware chunk one PDF into embedding-ready PdfChunk items."""
     subject, booklet = infer_subject_and_booklet(pdf_path.name)
     file_slug = _slugify(pdf_path.stem)
+
+    if fitz is None:
+        raise RuntimeError("PyMuPDF (pymupdf) is required for local PDF chunk extraction.")
 
     doc = fitz.open(pdf_path)
     segments: list[tuple[int, str, bool]] = []  # (page_num, line_text, is_heading)
