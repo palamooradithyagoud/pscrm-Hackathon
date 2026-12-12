@@ -32,6 +32,7 @@ export interface SubjectRoadmap {
   chapters11: ChapterNode[];
   chapters12: ChapterNode[];
   firstChapterTopics: TopicNode[];
+  firstChapterTopics12: TopicNode[];
 }
 
 export const ROADMAPS_BY_SUBJECT: Record<RoadmapSubject, SubjectRoadmap> = {
@@ -53,7 +54,7 @@ export const ROADMAPS_BY_SUBJECT: Record<RoadmapSubject, SubjectRoadmap> = {
       { id: 'phy-11-12', order: 12, title: 'Waves' },
     ],
     chapters12: [
-      { id: 'phy-12-1', order: 1, title: 'Electric Charges and Fields' },
+      { id: 'phy-12-1', order: 1, title: 'Electric Charges and Fields', hasDetailedTopics: true },
       { id: 'phy-12-2', order: 2, title: 'Electrostatic Potential and Capacitance' },
       { id: 'phy-12-3', order: 3, title: 'Current Electricity', checkpointAfter: 'Checkpoint — Electrostatics & Circuits' },
       { id: 'phy-12-4', order: 4, title: 'Moving Charges and Magnetism' },
@@ -227,6 +228,64 @@ export const ROADMAPS_BY_SUBJECT: Record<RoadmapSubject, SubjectRoadmap> = {
         ],
       },
     ],
+    firstChapterTopics12: [
+      {
+        order: 1,
+        title: 'Electric Charge & Its Properties',
+        subtopics: [
+          { id: 'p12-1-1', title: 'Conservation & Quantization of Charge (q = ±ne)', bars: [] },
+          { id: 'p12-1-2', title: 'Conductors, Insulators & Charging by Induction/Friction', bars: [] },
+          { id: 'p12-1-3', title: 'Additivity & Invariance of Electric Charge', bars: [] },
+        ],
+      },
+      {
+        order: 2,
+        title: 'Coulomb’s Law & Superposition Principle',
+        subtopics: [
+          { id: 'p12-2-1', title: 'Electrostatic Force in Vacuum & Dielectric Medium', bars: [] },
+          { id: 'p12-2-2', title: 'Vector Form of Coulomb’s Law & Equilibrium of Charges', bars: [] },
+          { id: 'p12-2-3', title: 'Principle of Superposition for Multiple Point Charges', bars: [] },
+          { id: 'p12-2-4', title: 'Pendulum & String-Charge Equilibrium Problems', bars: [] },
+        ],
+      },
+      {
+        order: 3,
+        title: 'Continuous Charge Distributions',
+        subtopics: [
+          { id: 'p12-3-1', title: 'Linear (λ), Surface (σ) & Volume (ρ) Charge Densities', bars: [] },
+          { id: 'p12-3-2', title: 'Field Integration over Charged Rod, Ring, Arc & Disc', bars: [] },
+        ],
+      },
+      {
+        order: 4,
+        title: 'Electric Field & Field Lines',
+        subtopics: [
+          { id: 'p12-4-1', title: 'Electric Field Intensity due to Point Charge & System', bars: [] },
+          { id: 'p12-4-2', title: 'Motion of a Charged Particle in Uniform Electric Field', bars: [] },
+          { id: 'p12-4-3', title: 'Properties of Electric Field Lines & Null Point Analysis', bars: [] },
+        ],
+      },
+      {
+        order: 5,
+        title: 'Electric Dipole',
+        subtopics: [
+          { id: 'p12-5-1', title: 'Electric Dipole Moment (p) & Axial / Equatorial Field', bars: [] },
+          { id: 'p12-5-2', title: 'Electric Field at a General Point (r, θ)', bars: [] },
+          { id: 'p12-5-3', title: 'Torque, Potential Energy & Equilibrium in Uniform Field', bars: [] },
+          { id: 'p12-5-4', title: 'Dipole in Non-Uniform Field & Angular SHM', bars: [] },
+        ],
+      },
+      {
+        order: 6,
+        title: 'Electric Flux & Gauss’s Law',
+        subtopics: [
+          { id: 'p12-6-1', title: 'Area Vector & Electric Flux through Open/Closed Surfaces', bars: [] },
+          { id: 'p12-6-2', title: 'Gauss’s Law & Symmetry Tricks (Cube, Hemisphere, Cone)', bars: [] },
+          { id: 'p12-6-3', title: 'Field due to Infinite Charged Wire & Plane Sheet', bars: [] },
+          { id: 'p12-6-4', title: 'Field due to Thin Spherical Shell & Solid Non-Conducting Sphere', bars: [] },
+        ],
+      },
+    ],
   },
 
   Chemistry: {
@@ -244,7 +303,7 @@ export const ROADMAPS_BY_SUBJECT: Record<RoadmapSubject, SubjectRoadmap> = {
       { id: 'che-11-9', order: 9, title: 'Hydrocarbons' },
     ],
     chapters12: [
-      { id: 'che-12-1', order: 1, title: 'Solutions' },
+      { id: 'che-12-1', order: 1, title: 'Solutions', hasDetailedTopics: true },
       { id: 'che-12-2', order: 2, title: 'Electrochemistry' },
       { id: 'che-12-3', order: 3, title: 'Chemical Kinetics', checkpointAfter: 'Checkpoint — Physical Chemistry 12th' },
       { id: 'che-12-4', order: 4, title: 'd- and f-Block Elements' },
@@ -419,6 +478,65 @@ export const ROADMAPS_BY_SUBJECT: Record<RoadmapSubject, SubjectRoadmap> = {
         ],
       },
     ],
+    firstChapterTopics12: [
+      {
+        order: 1,
+        title: 'Types of Solutions & Concentration Terms',
+        subtopics: [
+          { id: 'c12-1-1', title: 'Binary Solutions (Gaseous, Liquid & Solid Solutions)', bars: [] },
+          { id: 'c12-1-2', title: 'Mass %, Volume %, Mass-by-Volume % & ppm', bars: [] },
+          { id: 'c12-1-3', title: 'Molarity (M), Molality (m), Normality (N) & Mole Fraction', bars: [] },
+          { id: 'c12-1-4', title: 'Interconversion of Concentration Units & Density Relations', bars: [] },
+        ],
+      },
+      {
+        order: 2,
+        title: 'Solubility & Henry’s Law',
+        subtopics: [
+          { id: 'c12-2-1', title: 'Solubility of Solids in Liquids & Temperature Effect', bars: [] },
+          { id: 'c12-2-2', title: 'Solubility of Gases in Liquids (Pressure & Temperature)', bars: [] },
+          { id: 'c12-2-3', title: 'Henry’s Law, K_H Dependence & Real-World Applications', bars: [] },
+        ],
+      },
+      {
+        order: 3,
+        title: 'Vapour Pressure & Raoult’s Law',
+        subtopics: [
+          { id: 'c12-3-1', title: 'Vapour Pressure of Liquid-Liquid & Solid-Liquid Solutions', bars: [] },
+          { id: 'c12-3-2', title: 'Raoult’s Law for Volatile & Non-Volatile Solutes', bars: [] },
+          { id: 'c12-3-3', title: 'Dalton’s Law Integration & Vapour Phase Composition', bars: [] },
+          { id: 'c12-3-4', title: 'Raoult’s Law as a Special Case of Henry’s Law', bars: [] },
+        ],
+      },
+      {
+        order: 4,
+        title: 'Ideal, Non-Ideal Solutions & Azeotropes',
+        subtopics: [
+          { id: 'c12-4-1', title: 'Ideal Solutions (ΔH_mix = 0, ΔV_mix = 0) & Examples', bars: [] },
+          { id: 'c12-4-2', title: 'Positive Deviation & Minimum Boiling Azeotropes', bars: [] },
+          { id: 'c12-4-3', title: 'Negative Deviation & Maximum Boiling Azeotropes', bars: [] },
+        ],
+      },
+      {
+        order: 5,
+        title: 'Colligative Properties',
+        subtopics: [
+          { id: 'c12-5-1', title: 'Relative Lowering of Vapour Pressure (RLVP)', bars: [] },
+          { id: 'c12-5-2', title: 'Elevation of Boiling Point & Ebullioscopic Constant (K_b)', bars: [] },
+          { id: 'c12-5-3', title: 'Depression of Freezing Point & Cryoscopic Constant (K_f)', bars: [] },
+          { id: 'c12-5-4', title: 'Osmotic Pressure, Isotonic/Hypertonic/Hypotonic & RO', bars: [] },
+        ],
+      },
+      {
+        order: 6,
+        title: 'Abnormal Molar Mass & van’t Hoff Factor',
+        subtopics: [
+          { id: 'c12-6-1', title: 'Association & Dissociation of Solutes in Solution', bars: [] },
+          { id: 'c12-6-2', title: 'van’t Hoff Factor (i), Degree of Dissociation (α) & Association (β)', bars: [] },
+          { id: 'c12-6-3', title: 'Modified Colligative Property Equations with i', bars: [] },
+        ],
+      },
+    ],
   },
 
   Mathematics: {
@@ -438,7 +556,7 @@ export const ROADMAPS_BY_SUBJECT: Record<RoadmapSubject, SubjectRoadmap> = {
       { id: 'math-11-11', order: 11, title: 'Statistics and Probability' },
     ],
     chapters12: [
-      { id: 'math-12-1', order: 1, title: 'Relations and Functions' },
+      { id: 'math-12-1', order: 1, title: 'Relations and Functions', hasDetailedTopics: true },
       { id: 'math-12-2', order: 2, title: 'Inverse Trigonometric Functions' },
       { id: 'math-12-3', order: 3, title: 'Matrices and Determinants', checkpointAfter: 'Checkpoint — Linear Algebra' },
       { id: 'math-12-4', order: 4, title: 'Continuity and Differentiability' },
@@ -615,6 +733,67 @@ export const ROADMAPS_BY_SUBJECT: Record<RoadmapSubject, SubjectRoadmap> = {
               { label: 'Sign scheme for rational inequalities & modulus/exponential quadratics', tag: 'Numerical' },
             ],
           },
+        ],
+      },
+    ],
+    firstChapterTopics12: [
+      {
+        order: 1,
+        title: 'Cartesian Product & Basics of Relations',
+        subtopics: [
+          { id: 'm12-1-1', title: 'Ordered Pairs & Cartesian Product of Sets (A × B)', bars: [] },
+          { id: 'm12-1-2', title: 'Domain, Codomain & Range of a Relation', bars: [] },
+          { id: 'm12-1-3', title: 'Total Number of Relations from Set A to Set B (2^mn)', bars: [] },
+        ],
+      },
+      {
+        order: 2,
+        title: 'Types of Relations & Equivalence',
+        subtopics: [
+          { id: 'm12-2-1', title: 'Empty, Universal & Identity Relations', bars: [] },
+          { id: 'm12-2-2', title: 'Reflexive, Symmetric, Anti-Symmetric & Transitive Relations', bars: [] },
+          { id: 'm12-2-3', title: 'Equivalence Relations & Equivalence Classes / Partitions', bars: [] },
+          { id: 'm12-2-4', title: 'Counting Reflexive, Symmetric & Equivalence Relations', bars: [] },
+        ],
+      },
+      {
+        order: 3,
+        title: 'Basics, Domain & Range of Functions',
+        subtopics: [
+          { id: 'm12-3-1', title: 'Function as a Special Relation & Vertical Line Test', bars: [] },
+          { id: 'm12-3-2', title: 'Domain of Algebraic, Log, Exponential & Radical Functions', bars: [] },
+          { id: 'm12-3-3', title: 'Range Calculation (Quadratic, Rational, Trig & AM-GM)', bars: [] },
+          { id: 'm12-3-4', title: 'Algebra of Real Functions & Total Number of Functions', bars: [] },
+        ],
+      },
+      {
+        order: 4,
+        title: 'Special Functions & Graphs',
+        subtopics: [
+          { id: 'm12-4-1', title: 'Modulus / Absolute Value Function & Triangle Inequality', bars: [] },
+          { id: 'm12-4-2', title: 'Greatest Integer [x] & Fractional Part {x} Functions', bars: [] },
+          { id: 'm12-4-3', title: 'Signum, Exponential & Logarithmic Functions', bars: [] },
+          { id: 'm12-4-4', title: 'Even / Odd Functions & Periodic Functions', bars: [] },
+        ],
+      },
+      {
+        order: 5,
+        title: 'Classification of Functions (Mapping)',
+        subtopics: [
+          { id: 'm12-5-1', title: 'One-One (Injective) vs Many-One (Horizontal Line Test)', bars: [] },
+          { id: 'm12-5-2', title: 'Onto (Surjective) vs Into Functions', bars: [] },
+          { id: 'm12-5-3', title: 'Bijective Functions (One-One & Onto)', bars: [] },
+          { id: 'm12-5-4', title: 'Counting Injective, Surjective & Bijective Mappings', bars: [] },
+        ],
+      },
+      {
+        order: 6,
+        title: 'Composition & Inverse of Functions',
+        subtopics: [
+          { id: 'm12-6-1', title: 'Composite Functions (f∘g, g∘f) & Domain Conditions', bars: [] },
+          { id: 'm12-6-2', title: 'Properties of Composition & Piecewise Composite Functions', bars: [] },
+          { id: 'm12-6-3', title: 'Condition for Invertibility & Finding f⁻¹(x)', bars: [] },
+          { id: 'm12-6-4', title: 'Symmetry About y = x & Functional Equations', bars: [] },
         ],
       },
     ],

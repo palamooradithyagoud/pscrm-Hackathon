@@ -34,10 +34,26 @@ export const RoadmapsPage: React.FC<RoadmapsPageProps> = ({ onBack }) => {
     return classLevel === '11th' ? currentRoadmap.chapters11 : currentRoadmap.chapters12;
   }, [currentRoadmap, classLevel]);
 
+  const activeTopicList = useMemo(() => {
+    if (!currentRoadmap) return [];
+    return classLevel === '11th'
+      ? currentRoadmap.firstChapterTopics
+      : currentRoadmap.firstChapterTopics12;
+  }, [currentRoadmap, classLevel]);
+
+  const activeFirstChapterTitle = useMemo(() => {
+    if (!currentRoadmap) return 'Chapter 1';
+    return (
+      (classLevel === '11th'
+        ? currentRoadmap.chapters11[0]?.title
+        : currentRoadmap.chapters12[0]?.title) || 'Chapter 1'
+    );
+  }, [currentRoadmap, classLevel]);
+
   const chapterRows = useMemo(() => chunkRows(activeChapters, 3), [activeChapters]);
   const topicRows = useMemo(
-    () => (currentRoadmap ? chunkRows<TopicNode>(currentRoadmap.firstChapterTopics, 2) : []),
-    [currentRoadmap],
+    () => chunkRows<TopicNode>(activeTopicList, 2),
+    [activeTopicList],
   );
 
   const handleSelectSubject = (subj: RoadmapSubject) => {
@@ -48,14 +64,13 @@ export const RoadmapsPage: React.FC<RoadmapsPageProps> = ({ onBack }) => {
   };
 
   const handleChapterClick = (ch: ChapterNode) => {
-    if (classLevel === '11th' && ch.hasDetailedTopics) {
+    if (ch.hasDetailedTopics) {
       setInfoNote('');
       setOpenTopicView(true);
       return;
     }
-    const firstTitle = currentRoadmap?.chapters11[0]?.title || 'Chapter 1';
     setInfoNote(
-      `Topic & Subtopic Roadmap is scoped to Class 11 Chapter 1 (${firstTitle}). Select "${firstTitle}" in 11th Class to view its Topic & Subtopic map.`,
+      `Topic & Subtopic Roadmap is scoped to Class ${classLevel} Chapter 1 (${activeFirstChapterTitle}). Select "${activeFirstChapterTitle}" in ${classLevel} Class to view its Topic & Subtopic map.`,
     );
   };
 
@@ -225,15 +240,13 @@ export const RoadmapsPage: React.FC<RoadmapsPageProps> = ({ onBack }) => {
                             <button
                               type="button"
                               className={`rm-chapter-node ${
-                                classLevel === '11th' && ch.hasDetailedTopics
-                                  ? 'rm-chapter-node--featured'
-                                  : ''
+                                ch.hasDetailedTopics ? 'rm-chapter-node--featured' : ''
                               }`}
                               onClick={() => handleChapterClick(ch)}
                             >
                               <span className="rm-node-num">{ch.order}</span>
                               <span className="rm-node-title">{ch.title}</span>
-                              {classLevel === '11th' && ch.hasDetailedTopics && (
+                              {ch.hasDetailedTopics && (
                                 <span className="rm-node-tag">Topics →</span>
                               )}
                             </button>
@@ -271,7 +284,7 @@ export const RoadmapsPage: React.FC<RoadmapsPageProps> = ({ onBack }) => {
         </main>
       )}
 
-      {/* Stage 3: Topic & Subtopic Roadmap (ONLY for 11th Class Chapter 1 — Images 2 & 3 style) */}
+      {/* Stage 3: Topic & Subtopic Roadmap (Class 11th & 12th Chapter 1 — Images 2 & 3 style) */}
       {selectedSubject && currentRoadmap && openTopicView && (
         <main className="rm-container">
           <div className="rm-topbar">
@@ -294,7 +307,7 @@ export const RoadmapsPage: React.FC<RoadmapsPageProps> = ({ onBack }) => {
           <section className="rm-canvas">
             <div className="rm-topic-entry">
               <div className="rm-topic-entry-title">
-                <h2>{currentRoadmap.chapters11[0].title}</h2>
+                <h2>{activeFirstChapterTitle}</h2>
               </div>
               <div className="rm-entry-connector rm-entry-connector--topic" aria-hidden="true">
                 <span className="rm-entry-top" />
