@@ -33,6 +33,15 @@ class Settings(BaseSettings):
     SUPABASE_ANON_KEY: str = ""
     SUPABASE_SERVICE_ROLE_KEY: str = ""
 
+    # Simple Email OTP Auth & Gmail SMTP Collaboration Invites
+    AUTH_SECRET: str = "rankup-dev-auth-secret-change-in-prod"
+    FRONTEND_BASE_URL: str = "http://127.0.0.1:5173"
+    SMTP_HOST: str = "smtp.gmail.com"
+    SMTP_PORT: int = 587
+    SMTP_USER: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_FROM_EMAIL: str = ""
+
     @property
     def async_database_url(self) -> str:
         """Convert standard postgresql:// URL (or host/password fields) to postgresql+asyncpg://."""

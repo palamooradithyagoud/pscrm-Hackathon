@@ -584,7 +584,7 @@ export const MockTestPage: React.FC<MockTestPageProps> = ({ onBack }) => {
             </span>
           </div>
 
-          <div className="jm-workspace" style={{ gridTemplateColumns: 'minmax(0, 1fr) 340px' }}>
+          <div className="jm-workspace jm-workspace--mock-test">
             {/* Main Question Area */}
             <section className="jm-card">
               <div className="jm-card-meta">
@@ -732,7 +732,7 @@ export const MockTestPage: React.FC<MockTestPageProps> = ({ onBack }) => {
             </section>
 
             {/* Right Categorized Question Palette */}
-            <aside className="jm-sidebar" style={{ position: 'sticky', top: '96px', maxHeight: 'calc(100dvh - 116px)', overflowY: 'auto' }}>
+            <aside className="jm-sidebar jm-sidebar--mock">
               <div className="jm-sidebar-head">
                 <h2>Question Palette</h2>
                 <span className="jm-pill">
