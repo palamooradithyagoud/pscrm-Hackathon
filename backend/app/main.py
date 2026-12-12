@@ -10,6 +10,7 @@ from pydantic import BaseModel, HttpUrl
 
 from .config import Settings as MuxSettings, get_settings as get_mux_settings
 from .core.config import get_settings as get_core_settings
+from .mux_quiz import ReelsQuizRequest, ReelsQuizResponse, generate_reels_quiz
 from .mux_service import MuxService
 from .routers.ai import router as ai_router
 from .routers.doubts import router as doubts_router
@@ -147,6 +148,11 @@ def create_app() -> FastAPI:
         mux: MuxService = Depends(get_mux_service),
     ) -> Dict[str, Any]:
         return {"data": await mux.get_upload(upload_id)}
+
+    @app.post("/api/mux/reels-quiz", response_model=ReelsQuizResponse)
+    async def create_mux_reels_quiz(body: ReelsQuizRequest) -> ReelsQuizResponse:
+        """Generate a 3-question quiz grounded in the previous 3 Mux Trick Bits videos."""
+        return await generate_reels_quiz(body)
 
     return app
 

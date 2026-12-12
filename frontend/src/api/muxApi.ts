@@ -84,6 +84,38 @@ export async function getMuxUploadStatus(uploadId: string): Promise<{
   return payload.data;
 }
 
+export interface ReelsQuizQuestion {
+  id: string;
+  video_index: number;
+  video_topic: string;
+  prompt: string;
+  options: [string, string, string, string];
+  correct_index: number;
+  explanation: string;
+}
+
+export interface ReelsQuizResponse {
+  quiz_id: string;
+  playback_ids: string[];
+  topics: string[];
+  questions: ReelsQuizQuestion[];
+}
+
+export async function generateMuxReelsQuiz(
+  playbackIds: string[],
+  titles: string[] = [],
+): Promise<ReelsQuizResponse> {
+  const res = await fetch('/api/mux/reels-quiz', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      playback_ids: playbackIds,
+      titles,
+    }),
+  });
+  return parseJsonOrThrow<ReelsQuizResponse>(res);
+}
+
 export async function createMuxAssetFromUrl(
   url: string,
   title?: string,

@@ -3,9 +3,13 @@ import MuxPlayer, { MuxPlayerRefAttributes } from '@mux/mux-player-react';
 import {
   fetchMuxAssets,
   fetchMuxConfig,
+  generateMuxReelsQuiz,
   MuxAssetSummary,
   MuxConfigResponse,
+  ReelsQuizResponse,
 } from '../../api/muxApi';
+import { playCorrectSound, playWrongSound, primeAudioFeedback } from '../../utils/soundFeedback';
+import { MathText } from './MathText';
 
 interface ReelItem {
   id: string;
@@ -14,6 +18,21 @@ interface ReelItem {
   subject: string;
   meta: string;
 }
+
+type FeedSlideItem =
+  | {
+      kind: 'video';
+      id: string;
+      videoNumber: number;
+      reel: ReelItem;
+    }
+  | {
+      kind: 'quiz';
+      id: string;
+      playbackIds: string[];
+      titles: string[];
+      startVideoNumber: number;
+    };
 
 interface ReelComment {
   id: string;
@@ -25,9 +44,236 @@ interface MuxVideoSectionProps {
 }
 
 const EMPTY_REEL_KEY = 'empty-reel';
+const OPTION_KEYS = ['A', 'B', 'C', 'D'];
 
 const getMuxPosterUrl = (playbackId: string): string =>
   `https://image.mux.com/${encodeURIComponent(playbackId)}/thumbnail.jpg?width=720&height=1280&fit_mode=smartcrop`;
+
+function ReelCheckpointQuiz({
+  quizId,
+  playbackIds,
+  titles,
+  startVideoNumber,
+  quizData,
+  loading,
+  error,
+  hasNextSlide,
+  onRetryLoad,
+  onContinue,
+}: {
+  quizId: string;
+  playbackIds: string[];
+  titles: string[];
+  startVideoNumber: number;
+  quizData?: ReelsQuizResponse;
+  loading: boolean;
+  error?: string;
+  hasNextSlide: boolean;
+  onRetryLoad: () => void;
+  onContinue: () => void;
+}) {
+  const [step, setStep] = useState(0);
+  const [answers, setAnswers] = useState<Record<string, number>>({});
+  const [finished, setFinished] = useState(false);
+
+  useEffect(() => {
+    setStep(0);
+    setAnswers({});
+    setFinished(false);
+  }, [quizId, quizData?.quiz_id]);
+
+  if (loading && !quizData) {
+    return (
+      <div className="gs-reel-quiz-card">
+        <div className="gs-reel-quiz-loading">
+          <span className="gs-reel-quiz-spinner" aria-hidden="true" />
+          <div className="gs-reel-quiz-title">Preparing 3-Question Check…</div>
+          <p className="gs-reel-quiz-sub">
+            Building MCQs from videos #{startVideoNumber}–#{startVideoNumber + playbackIds.length - 1}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!quizData) {
+    return (
+      <div className="gs-reel-quiz-card">
+        <div className="gs-reel-quiz-loading">
+          <div className="gs-reel-quiz-title">Quick Check Unavailable</div>
+          <p className="gs-reel-quiz-sub">
+            {error || `Could not build questions for ${titles.length || 3} videos yet.`}
+          </p>
+          <div className="gs-reel-quiz-actions">
+            <button type="button" className="gs-reel-quiz-btn-primary" onClick={onRetryLoad}>
+              Try Again
+            </button>
+            {hasNextSlide && (
+              <button type="button" className="gs-reel-quiz-btn-ghost" onClick={onContinue}>
+                Skip to Next Video ↓
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const questions = quizData.questions;
+  const currentQ = questions[step] ?? questions[0];
+  const selectedIdx = currentQ ? answers[currentQ.id] : undefined;
+  const isAnswered = selectedIdx !== undefined;
+  const isRight = isAnswered && selectedIdx === currentQ.correct_index;
+
+  const totalScore = questions.reduce(
+    (sum, q) => sum + (answers[q.id] === q.correct_index ? 1 : 0),
+    0,
+  );
+
+  const handlePickOption = (optIdx: number) => {
+    if (!currentQ || isAnswered) return;
+    primeAudioFeedback();
+    if (optIdx === currentQ.correct_index) {
+      playCorrectSound();
+    } else {
+      playWrongSound();
+    }
+    setAnswers((prev) => ({ ...prev, [currentQ.id]: optIdx }));
+  };
+
+  const handleNextOrFinish = () => {
+    if (step < questions.length - 1) {
+      setStep((s) => s + 1);
+    } else {
+      setFinished(true);
+    }
+  };
+
+  const handleRestartQuiz = () => {
+    setAnswers({});
+    setStep(0);
+    setFinished(false);
+  };
+
+  if (finished) {
+    return (
+      <div className="gs-reel-quiz-card">
+        <div className="gs-reel-quiz-head">
+          <span className="gs-reel-subject-tag">Trick Bits Check</span>
+          <span className="gs-reel-meta-tag">Videos #{startVideoNumber}–#{startVideoNumber + playbackIds.length - 1}</span>
+        </div>
+
+        <div className="gs-reel-quiz-summary">
+          <div className="gs-reel-quiz-score">
+            Score: {totalScore} / {questions.length}
+          </div>
+          <p className="gs-reel-quiz-sub">
+            {totalScore === questions.length
+              ? 'Clean sweep across all 3 reels!'
+              : 'Quick recap from the previous 3 videos:'}
+          </p>
+
+          <div className="gs-reel-quiz-recap-list">
+            {questions.map((q) => {
+              const ok = answers[q.id] === q.correct_index;
+              return (
+                <div key={q.id} className={`gs-reel-quiz-recap-row ${ok ? 'is-ok' : 'is-miss'}`}>
+                  <span className="gs-reel-quiz-recap-status">{ok ? '✓' : '✕'}</span>
+                  <div className="gs-reel-quiz-recap-copy">
+                    <strong>
+                      Video #{startVideoNumber + q.video_index - 1}: {q.video_topic}
+                    </strong>
+                    <span>{ok ? 'Mastered' : `Check ${OPTION_KEYS[q.correct_index]}: `}</span>
+                    {!ok && <MathText text={q.explanation} />}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="gs-reel-quiz-actions">
+            <button type="button" className="gs-reel-quiz-btn-ghost" onClick={handleRestartQuiz}>
+              Retry Quiz
+            </button>
+            {hasNextSlide && (
+              <button type="button" className="gs-reel-quiz-btn-primary" onClick={onContinue}>
+                Next Video ↓
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="gs-reel-quiz-card">
+      <div className="gs-reel-quiz-head">
+        <span className="gs-reel-subject-tag">Trick Check</span>
+        <span className="gs-reel-meta-tag">
+          Q{step + 1} / {questions.length}
+        </span>
+      </div>
+
+      <div className="gs-reel-quiz-source-pill">
+        From Video #{startVideoNumber + currentQ.video_index - 1} · {currentQ.video_topic}
+      </div>
+
+      <div className="gs-reel-quiz-prompt">
+        <MathText text={currentQ.prompt} />
+      </div>
+
+      <div className="gs-reel-quiz-options">
+        {currentQ.options.map((opt, optIdx) => {
+          const isPicked = selectedIdx === optIdx;
+          const showCorrect = isAnswered && optIdx === currentQ.correct_index;
+          const showWrong = isAnswered && isPicked && optIdx !== currentQ.correct_index;
+          let cls = 'gs-reel-quiz-opt';
+          if (showCorrect) cls += ' is-correct';
+          else if (showWrong) cls += ' is-wrong';
+
+          return (
+            <button
+              key={`${currentQ.id}-${optIdx}`}
+              type="button"
+              className={cls}
+              disabled={isAnswered}
+              onClick={() => handlePickOption(optIdx)}
+            >
+              <span className="gs-reel-quiz-opt-key">{OPTION_KEYS[optIdx]}</span>
+              <span className="gs-reel-quiz-opt-text">
+                <MathText text={opt} />
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {isAnswered && (
+        <div className={`gs-reel-quiz-feedback ${isRight ? 'is-ok' : 'is-miss'}`}>
+          <strong>
+            {isRight ? 'Correct!' : `Correct option: ${OPTION_KEYS[currentQ.correct_index]}.`}
+          </strong>{' '}
+          <MathText text={currentQ.explanation} />
+        </div>
+      )}
+
+      <div className="gs-reel-quiz-footer">
+        {isAnswered ? (
+          <button type="button" className="gs-reel-quiz-btn-primary" onClick={handleNextOrFinish}>
+            {step < questions.length - 1 ? 'Next Question →' : 'View Score'}
+          </button>
+        ) : (
+          hasNextSlide && (
+            <button type="button" className="gs-reel-quiz-btn-ghost" onClick={onContinue}>
+              Skip Quiz ↓
+            </button>
+          )
+        )}
+      </div>
+    </div>
+  );
+}
 
 export const MuxVideoSection: React.FC<MuxVideoSectionProps> = ({ onBack }) => {
   const [config, setConfig] = useState<MuxConfigResponse | null>(null);
@@ -42,6 +288,11 @@ export const MuxVideoSection: React.FC<MuxVideoSectionProps> = ({ onBack }) => {
   const [commentsById, setCommentsById] = useState<Record<string, ReelComment[]>>({});
   const [commentReelId, setCommentReelId] = useState<string | null>(null);
   const [commentInput, setCommentInput] = useState('');
+
+  const [quizzesByKey, setQuizzesByKey] = useState<Record<string, ReelsQuizResponse>>({});
+  const [quizLoadingByKey, setQuizLoadingByKey] = useState<Record<string, boolean>>({});
+  const [quizErrorByKey, setQuizErrorByKey] = useState<Record<string, string>>({});
+  const requestedQuizKeysRef = useRef<Set<string>>(new Set());
 
   const feedRef = useRef<HTMLDivElement | null>(null);
   const slideRefs = useRef<Array<HTMLDivElement | null>>([]);
@@ -69,8 +320,8 @@ export const MuxVideoSection: React.FC<MuxVideoSectionProps> = ({ onBack }) => {
       .map((asset) => ({
         id: `asset-${asset.id}`,
         playbackId: asset.playback_id,
-        title: asset.passthrough || `Reel ${asset.id.slice(0, 8)}`,
-        subject: 'Mux',
+        title: asset.passthrough || `Trick Bit ${asset.id.slice(0, 6)}`,
+        subject: 'Trick Bits',
         meta: asset.duration ? `${Math.round(asset.duration)}s` : asset.status,
       }));
 
@@ -106,15 +357,72 @@ export const MuxVideoSection: React.FC<MuxVideoSectionProps> = ({ onBack }) => {
     return [];
   }, [assets, config]);
 
+  // Interleave a 3-question quiz slide right after every batch of 3 videos
+  const feedSlides = useMemo<FeedSlideItem[]>(() => {
+    const out: FeedSlideItem[] = [];
+    for (let i = 0; i < reels.length; i += 1) {
+      out.push({
+        kind: 'video',
+        id: reels[i].id,
+        videoNumber: i + 1,
+        reel: reels[i],
+      });
+      if ((i + 1) % 3 === 0) {
+        const batch = reels.slice(i - 2, i + 1);
+        const pbIds = batch.map((r) => r.playbackId);
+        const batchTitles = batch.map((r) => r.title);
+        out.push({
+          kind: 'quiz',
+          id: `quiz-${pbIds.join('-')}`,
+          playbackIds: pbIds,
+          titles: batchTitles,
+          startVideoNumber: i - 1,
+        });
+      }
+    }
+    return out;
+  }, [reels]);
+
+  const fetchQuizForSlide = useCallback(async (quizId: string, playbackIds: string[], titles: string[], force = false) => {
+    if (!force && requestedQuizKeysRef.current.has(quizId)) return;
+    requestedQuizKeysRef.current.add(quizId);
+    setQuizLoadingByKey((prev) => ({ ...prev, [quizId]: true }));
+    setQuizErrorByKey((prev) => {
+      const next = { ...prev };
+      delete next[quizId];
+      return next;
+    });
+    try {
+      const res = await generateMuxReelsQuiz(playbackIds, titles);
+      setQuizzesByKey((prev) => ({ ...prev, [quizId]: res }));
+    } catch (err) {
+      setQuizErrorByKey((prev) => ({
+        ...prev,
+        [quizId]: err instanceof Error ? err.message : 'Unable to generate quiz',
+      }));
+    } finally {
+      setQuizLoadingByKey((prev) => ({ ...prev, [quizId]: false }));
+    }
+  }, []);
+
+  // Proactively pre-fetch checkpoint quizzes right after videos load so slide 4 renders instantaneously
   useEffect(() => {
-    if (reels.length > 0 && activeIndex >= reels.length) {
+    for (const slide of feedSlides) {
+      if (slide.kind === 'quiz') {
+        void fetchQuizForSlide(slide.id, slide.playbackIds, slide.titles);
+      }
+    }
+  }, [feedSlides, fetchQuizForSlide]);
+
+  useEffect(() => {
+    if (feedSlides.length > 0 && activeIndex >= feedSlides.length) {
       setActiveIndex(0);
     }
-  }, [activeIndex, reels.length]);
+  }, [activeIndex, feedSlides.length]);
 
   useEffect(() => {
     const root = feedRef.current;
-    if (!root || reels.length === 0) return;
+    if (!root || feedSlides.length === 0) return;
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -137,7 +445,7 @@ export const MuxVideoSection: React.FC<MuxVideoSectionProps> = ({ onBack }) => {
     });
 
     return () => observer.disconnect();
-  }, [reels]);
+  }, [feedSlides]);
 
   useEffect(() => {
     if (playerRef.current) {
@@ -185,6 +493,11 @@ export const MuxVideoSection: React.FC<MuxVideoSectionProps> = ({ onBack }) => {
       [commentReelId]: [...(prev[commentReelId] ?? []), { id: `${Date.now()}`, text: trimmed }],
     }));
     setCommentInput('');
+  };
+
+  const scrollToSlide = (targetIdx: number) => {
+    const targetNode = slideRefs.current[targetIdx];
+    targetNode?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const renderRightActions = (reelId: string) => {
@@ -265,10 +578,12 @@ export const MuxVideoSection: React.FC<MuxVideoSectionProps> = ({ onBack }) => {
   };
 
   const activeComments = commentReelId ? (commentsById[commentReelId] ?? []) : [];
+  const currentSlide = feedSlides[activeIndex];
+  const isCurrentQuiz = currentSlide?.kind === 'quiz';
 
   return (
     <div className="gs-reels-stage">
-      {/* Top Overlay: Left Back Button & Right Mute Button */}
+      {/* Top Overlay: Left Back Button & Right Mute Button (on videos) */}
       <div className="gs-reels-topbar">
         <button
           type="button"
@@ -287,51 +602,53 @@ export const MuxVideoSection: React.FC<MuxVideoSectionProps> = ({ onBack }) => {
           </svg>
         </button>
 
-        <button
-          type="button"
-          className="gs-reel-top-circle"
-          onClick={handleToggleMute}
-          aria-label={isMuted ? 'Unmute video' : 'Mute video'}
-        >
-          {isMuted ? (
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path
-                d="M11 5L6 9H2V15H6L11 19V5Z"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M22 9L16 15M16 9L22 15"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-              />
-            </svg>
-          ) : (
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path
-                d="M11 5L6 9H2V15H6L11 19V5Z"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M15.54 8.46C16.48 9.4 17 10.67 17 12C17 13.33 16.48 14.6 15.54 15.54M18.68 5.32C20.43 7.08 21.42 9.48 21.42 12C21.42 14.52 20.43 16.92 18.68 18.68"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-              />
-            </svg>
-          )}
-        </button>
+        {!isCurrentQuiz && (
+          <button
+            type="button"
+            className="gs-reel-top-circle"
+            onClick={handleToggleMute}
+            aria-label={isMuted ? 'Unmute video' : 'Mute video'}
+          >
+            {isMuted ? (
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path
+                  d="M11 5L6 9H2V15H6L11 19V5Z"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M22 9L16 15M16 9L22 15"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
+              </svg>
+            ) : (
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path
+                  d="M11 5L6 9H2V15H6L11 19V5Z"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M15.54 8.46C16.48 9.4 17 10.67 17 12C17 13.33 16.48 14.6 15.54 15.54M18.68 5.32C20.43 7.08 21.42 9.48 21.42 12C21.42 14.52 20.43 16.92 18.68 18.68"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
+              </svg>
+            )}
+          </button>
+        )}
       </div>
 
-      {/* Full-Screen 9:16 Reels Feed (or empty 9:16 stage until videos are added) */}
+      {/* Full-Screen 9:16 Reels Feed + 3-Video Quiz Checkpoints */}
       <div ref={feedRef} className="gs-reels-feed" aria-label="9:16 Reels Feed">
-        {reels.length === 0 ? (
+        {feedSlides.length === 0 ? (
           <div className="gs-reel-slide">
             <div className="gs-reel-frame">
               {loaded && (
@@ -343,8 +660,41 @@ export const MuxVideoSection: React.FC<MuxVideoSectionProps> = ({ onBack }) => {
             </div>
           </div>
         ) : (
-          reels.map((reel, idx) => {
+          feedSlides.map((slide, idx) => {
             const isActive = idx === activeIndex;
+
+            if (slide.kind === 'quiz') {
+              const hasNext = idx < feedSlides.length - 1;
+              return (
+                <div
+                  key={slide.id}
+                  ref={(el) => {
+                    slideRefs.current[idx] = el;
+                  }}
+                  data-reel-index={idx}
+                  className="gs-reel-slide"
+                >
+                  <div className="gs-reel-frame gs-reel-frame--quiz">
+                    <ReelCheckpointQuiz
+                      quizId={slide.id}
+                      playbackIds={slide.playbackIds}
+                      titles={slide.titles}
+                      startVideoNumber={slide.startVideoNumber}
+                      quizData={quizzesByKey[slide.id]}
+                      loading={Boolean(quizLoadingByKey[slide.id])}
+                      error={quizErrorByKey[slide.id]}
+                      hasNextSlide={hasNext}
+                      onRetryLoad={() =>
+                        void fetchQuizForSlide(slide.id, slide.playbackIds, slide.titles, true)
+                      }
+                      onContinue={() => scrollToSlide(idx + 1)}
+                    />
+                  </div>
+                </div>
+              );
+            }
+
+            const { reel, videoNumber } = slide;
             const posterUrl = getMuxPosterUrl(reel.playbackId);
 
             return (
@@ -413,7 +763,7 @@ export const MuxVideoSection: React.FC<MuxVideoSectionProps> = ({ onBack }) => {
                   {/* Bottom-Left Reel Caption */}
                   <div className="gs-reel-caption-overlay">
                     <div className="gs-reel-tags">
-                      <span className="gs-reel-subject-tag">{reel.subject}</span>
+                      <span className="gs-reel-subject-tag">{reel.subject} #{videoNumber}</span>
                       <span className="gs-reel-meta-tag">{reel.meta}</span>
                     </div>
                     <h2 className="gs-reel-title">{reel.title}</h2>
