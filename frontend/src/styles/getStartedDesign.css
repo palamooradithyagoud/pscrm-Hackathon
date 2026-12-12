@@ -670,6 +670,25 @@
   align-items: center;
 }
 
+.gs-tile-slot--link {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.gs-tile-slot--link .gs-tile-box {
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.gs-tile-slot--link:hover .gs-tile-box {
+  transform: translateY(-2px);
+  border-color: rgba(106, 72, 235, 0.28);
+  box-shadow: 0 8px 18px rgba(106, 72, 235, 0.12);
+}
+
+.gs-tile-slot--link:active .gs-tile-box {
+  transform: scale(0.95);
+}
+
 .gs-tile-box {
   width: 68px;
   height: 68px;
