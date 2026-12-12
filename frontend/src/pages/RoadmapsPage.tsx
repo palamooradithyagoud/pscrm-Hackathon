@@ -163,7 +163,10 @@ export const RoadmapsPage: React.FC<RoadmapsPageProps> = ({ onBack }) => {
 
             <div className="rm-legend">
               <span className="rm-legend-item">
-                <span className="rm-swatch-yellow" /> Priority Chapter
+                <span className="rm-swatch-yellow" /> High-Priority Chapter
+              </span>
+              <span className="rm-legend-item">
+                <span className="rm-swatch-white" /> Standard Chapter
               </span>
               <span className="rm-legend-item">
                 <span className="rm-swatch-dark" /> Milestone Checkpoint
@@ -229,10 +232,30 @@ export const RoadmapsPage: React.FC<RoadmapsPageProps> = ({ onBack }) => {
                   <div key={rIdx}>
                     <div className="rm-serpentine-row">
                       {occupiedCols.length > 1 && (
-                        <div
-                          className="rm-row-rail"
-                          style={{ left: `${railLeftPct}%`, right: `${railRightPct}%` }}
-                        />
+                        <>
+                          <div
+                            className="rm-row-rail"
+                            style={{ left: `${railLeftPct}%`, right: `${railRightPct}%` }}
+                          />
+                          {slots[0] && slots[1] && (
+                            <span
+                              className={`rm-flow-arrow ${
+                                isReversed ? 'rm-flow-arrow--left' : 'rm-flow-arrow--right'
+                              }`}
+                              style={{ left: '33.3333%' }}
+                              aria-hidden="true"
+                            />
+                          )}
+                          {slots[1] && slots[2] && (
+                            <span
+                              className={`rm-flow-arrow ${
+                                isReversed ? 'rm-flow-arrow--left' : 'rm-flow-arrow--right'
+                              }`}
+                              style={{ left: '66.6667%' }}
+                              aria-hidden="true"
+                            />
+                          )}
+                        </>
                       )}
                       {slots.map((ch, colIdx) => (
                         <div key={colIdx} className="rm-node-cell">
@@ -240,8 +263,10 @@ export const RoadmapsPage: React.FC<RoadmapsPageProps> = ({ onBack }) => {
                             <button
                               type="button"
                               className={`rm-chapter-node ${
-                                ch.hasDetailedTopics ? 'rm-chapter-node--featured' : ''
-                              }`}
+                                ch.priority === 'standard'
+                                  ? 'rm-chapter-node--standard'
+                                  : 'rm-chapter-node--high'
+                              } ${ch.hasDetailedTopics ? 'rm-chapter-node--featured' : ''}`}
                               onClick={() => handleChapterClick(ch)}
                             >
                               <span className="rm-node-num">{ch.order}</span>
@@ -261,7 +286,14 @@ export const RoadmapsPage: React.FC<RoadmapsPageProps> = ({ onBack }) => {
                           className={`rm-turn-rail ${
                             isReversed ? 'rm-turn-rail--left' : 'rm-turn-rail--right'
                           }`}
-                        />
+                        >
+                          <span
+                            className={`rm-flow-arrow rm-flow-arrow--down ${
+                              lastInFlow.checkpointAfter ? 'rm-flow-arrow--down-above' : ''
+                            }`}
+                            aria-hidden="true"
+                          />
+                        </div>
                         {lastInFlow.checkpointAfter && (
                           <div className="rm-checkpoint-branch">
                             <div
@@ -270,6 +302,12 @@ export const RoadmapsPage: React.FC<RoadmapsPageProps> = ({ onBack }) => {
                                   ? 'rm-dotted-horiz--from-left'
                                   : 'rm-dotted-horiz--from-right'
                               }`}
+                            />
+                            <span
+                              className={`rm-turn-dot ${
+                                isReversed ? 'rm-turn-dot--left' : 'rm-turn-dot--right'
+                              }`}
+                              aria-hidden="true"
                             />
                             <div className="rm-checkpoint">{lastInFlow.checkpointAfter}</div>
                           </div>
@@ -328,7 +366,17 @@ export const RoadmapsPage: React.FC<RoadmapsPageProps> = ({ onBack }) => {
               return (
                 <div key={rIdx} className="rm-topic-pair-wrap">
                   <div className="rm-topic-row">
-                    {hasBoth && <div className="rm-topic-hrail" />}
+                    {hasBoth && (
+                      <div className="rm-topic-hrail">
+                        <span
+                          className={`rm-flow-arrow ${
+                            isReversed ? 'rm-flow-arrow--left' : 'rm-flow-arrow--right'
+                          }`}
+                          style={{ left: '50%' }}
+                          aria-hidden="true"
+                        />
+                      </div>
+                    )}
 
                     {hasNextPair && (
                       <>
@@ -341,7 +389,9 @@ export const RoadmapsPage: React.FC<RoadmapsPageProps> = ({ onBack }) => {
                           className={`rm-topic-vturn ${
                             isReversed ? 'rm-topic-vturn--left' : 'rm-topic-vturn--right'
                           }`}
-                        />
+                        >
+                          <span className="rm-flow-arrow rm-flow-arrow--down" aria-hidden="true" />
+                        </div>
                       </>
                     )}
 
