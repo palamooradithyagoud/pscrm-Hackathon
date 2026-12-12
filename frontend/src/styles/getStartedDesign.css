@@ -556,25 +556,27 @@
   width: 100%;
   flex: none;
   overflow: hidden;
-  background:
-    radial-gradient(circle at 32% 68%, rgba(255, 224, 241, 0.72) 0%, rgba(244, 152, 203, 0.24) 36%, transparent 62%),
-    radial-gradient(circle at 78% 22%, rgba(255, 244, 250, 0.65) 0%, transparent 48%),
-    linear-gradient(180deg,
-      #fce7f3 0%,
-      #f9c6e2 42%,
-      #f29ac9 78%,
-      #eb86bd 100%);
+  background: #F4B6D7;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
   padding: 0 16px 38px 16px;
 }
 
+.gs-hero-archery-slot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 30px;
+  z-index: 0;
+}
+
 .gs-hero-collapse-tint {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, #f7bddd 0%, #ee91c4 100%);
+  background: #F4B6D7;
   pointer-events: none;
+  z-index: 2;
 }
 
 .gs-hero-dots {

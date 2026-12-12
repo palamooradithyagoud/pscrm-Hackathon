@@ -1,0 +1,462 @@
+.archery-hero {
+  width: 100%;
+  height: clamp(300px, 38vh, 350px);
+  padding: 0 24px 45px 24px;
+  box-sizing: border-box;
+  overflow: hidden;
+  background-color: #F4B6D7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.archery-hero-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Transform origins locked in SVG user units */
+.archer {
+  transform-origin: 85px 200px;
+  animation: archery-archer-scene 8s linear infinite;
+  will-change: transform, opacity;
+}
+
+.archer-head {
+  transform-origin: 87px 154px;
+  animation: archery-head-react 8s linear infinite;
+  will-change: transform, opacity;
+}
+
+.bow-rig {
+  transform-origin: 87px 157px;
+  animation: archery-bow-aim 8s linear infinite;
+  will-change: transform, opacity;
+}
+
+.bowString {
+  transform-origin: 118px 157px;
+  animation: archery-string-pull 8s linear infinite;
+  will-change: transform, opacity;
+}
+
+.pull-arm {
+  transform-origin: 87px 157px;
+  animation: archery-arm-pull 8s linear infinite;
+  will-change: transform, opacity;
+}
+
+.missArrow {
+  transform-origin: 158px 157px;
+  animation: archery-shot-miss 8s linear infinite;
+  will-change: transform, opacity;
+}
+
+.outerRingArrow {
+  transform-origin: 158px 157px;
+  animation: archery-shot-outer 8s linear infinite;
+  will-change: transform, opacity;
+}
+
+.bullseyeArrow {
+  transform-origin: 158px 157px;
+  animation: archery-shot-bullseye 8s linear infinite;
+  will-change: transform, opacity;
+}
+
+.impactPulse {
+  transform-origin: 382px 180px;
+  animation: archery-impact-pulse 8s linear infinite;
+  will-change: transform, opacity;
+}
+
+.archery-msg-sub {
+  font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  fill: #2b1a23;
+  transform-origin: 230px 286px;
+  animation: archery-msg-sub-reveal 8s linear infinite;
+  will-change: transform, opacity;
+}
+
+.archery-msg-rankup {
+  font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: 25px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  fill: #171717;
+  transform-origin: 230px 316px;
+  animation: archery-msg-rankup-reveal 8s linear infinite;
+  will-change: transform, opacity;
+}
+
+/* Pause cleanly when tab is hidden or outside viewport */
+.archery-hero--paused .archer,
+.archery-hero--paused .archer-head,
+.archery-hero--paused .bow-rig,
+.archery-hero--paused .bowString,
+.archery-hero--paused .pull-arm,
+.archery-hero--paused .missArrow,
+.archery-hero--paused .outerRingArrow,
+.archery-hero--paused .bullseyeArrow,
+.archery-hero--paused .impactPulse,
+.archery-hero--paused .archery-msg-sub,
+.archery-hero--paused .archery-msg-rankup {
+  animation-play-state: paused !important;
+}
+
+/* Scene enter & smooth reset before loop boundary */
+@keyframes archery-archer-scene {
+  0% {
+    opacity: 0;
+    transform: translate3d(-26px, 0, 0);
+  }
+  4% {
+    opacity: 1;
+    transform: translate3d(-12px, 0, 0);
+  }
+  8% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  92% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  97%,
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Bow aim elevation: rests down -> over-aims (miss) -> dips slightly -> adjusts (outer ring) -> steady center (bullseye) */
+@keyframes archery-bow-aim {
+  0%,
+  7% {
+    transform: rotate(22deg);
+  }
+  12%,
+  21% {
+    transform: rotate(-8deg);
+  }
+  28%,
+  33% {
+    transform: rotate(10deg);
+  }
+  37%,
+  47% {
+    transform: rotate(-1.5deg);
+  }
+  51%,
+  63% {
+    transform: rotate(4.5deg);
+  }
+  67%,
+  92% {
+    transform: rotate(3deg);
+  }
+  100% {
+    transform: rotate(22deg);
+  }
+}
+
+/* Archer head: looks ahead -> disappointed nod/shake after miss -> focused tilt for shot 3 -> upright */
+@keyframes archery-head-react {
+  0%,
+  21% {
+    transform: rotate(0deg);
+  }
+  26% {
+    transform: rotate(14deg);
+  }
+  29% {
+    transform: rotate(8deg);
+  }
+  32% {
+    transform: rotate(15deg);
+  }
+  36%,
+  47% {
+    transform: rotate(0deg);
+  }
+  51%,
+  62% {
+    transform: rotate(5deg);
+  }
+  66%,
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+/* Bowstring visibly stretches from straight (0.03) back to nock draw before each shot */
+@keyframes archery-string-pull {
+  0%,
+  8% {
+    transform: scaleX(0.03);
+  }
+  18% {
+    transform: scaleX(1);
+  }
+  20%,
+  35% {
+    transform: scaleX(0.03);
+  }
+  42% {
+    transform: scaleX(1.02);
+  }
+  44%,
+  49% {
+    transform: scaleX(0.03);
+  }
+  57% {
+    transform: scaleX(1.12);
+  }
+  59%,
+  100% {
+    transform: scaleX(0.03);
+  }
+}
+
+/* Drawing arm keeps shoulder at 87px and pulls hand back to the nock vertex */
+@keyframes archery-arm-pull {
+  0%,
+  8% {
+    transform: scaleX(1);
+  }
+  18% {
+    transform: scaleX(0.45);
+  }
+  20%,
+  35% {
+    transform: scaleX(1);
+  }
+  42% {
+    transform: scaleX(0.44);
+  }
+  44%,
+  49% {
+    transform: scaleX(1);
+  }
+  57% {
+    transform: scaleX(0.38);
+  }
+  59%,
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+/* Shot 1: fires and misses cleanly above target top (top edge y=136 -> passes at y=118) */
+@keyframes archery-shot-miss {
+  0%,
+  9% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(-8deg);
+  }
+  12% {
+    opacity: 1;
+    transform: translate3d(-4px, -2px, 0) rotate(-8deg);
+  }
+  18% {
+    opacity: 1;
+    transform: translate3d(-18px, -3px, 0) rotate(-8deg);
+  }
+  24% {
+    opacity: 1;
+    transform: translate3d(224px, -39px, 0) rotate(-6deg);
+  }
+  28%,
+  100% {
+    opacity: 0;
+    transform: translate3d(325px, -53px, 0) rotate(-5deg);
+  }
+}
+
+/* Shot 2: strikes and sticks into outer pink ring at (354, 152) */
+@keyframes archery-shot-outer {
+  0%,
+  35% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(-1.5deg);
+  }
+  38% {
+    opacity: 1;
+    transform: translate3d(-4px, -1px, 0) rotate(-1.5deg);
+  }
+  42% {
+    opacity: 1;
+    transform: translate3d(-18px, -2px, 0) rotate(-1.5deg);
+  }
+  46% {
+    opacity: 1;
+    transform: translate3d(196px, -5px, 0) rotate(-4deg);
+  }
+  48% {
+    opacity: 1;
+    transform: translate3d(196px, -5px, 0) rotate(-5.5deg);
+  }
+  50%,
+  92% {
+    opacity: 1;
+    transform: translate3d(196px, -5px, 0) rotate(-4deg);
+  }
+  97%,
+  100% {
+    opacity: 0;
+    transform: translate3d(196px, -5px, 0) rotate(-4deg);
+  }
+}
+
+/* Shot 3: strikes dead-center bullseye at (382, 180) */
+@keyframes archery-shot-bullseye {
+  0%,
+  49% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(4.5deg);
+  }
+  52% {
+    opacity: 1;
+    transform: translate3d(-4px, 0, 0) rotate(4.5deg);
+  }
+  57% {
+    opacity: 1;
+    transform: translate3d(-20px, 1px, 0) rotate(4.5deg);
+  }
+  62% {
+    opacity: 1;
+    transform: translate3d(224px, 23px, 0) rotate(1deg);
+  }
+  64% {
+    opacity: 1;
+    transform: translate3d(224px, 23px, 0) rotate(-1.5deg);
+  }
+  66%,
+  92% {
+    opacity: 1;
+    transform: translate3d(224px, 23px, 0) rotate(0deg);
+  }
+  97%,
+  100% {
+    opacity: 0;
+    transform: translate3d(224px, 23px, 0) rotate(0deg);
+  }
+}
+
+/* Bullseye pulse ripple on Shot 3 impact */
+@keyframes archery-impact-pulse {
+  0%,
+  61% {
+    opacity: 0;
+    transform: scale(0.45);
+  }
+  63% {
+    opacity: 0.92;
+    transform: scale(0.85);
+  }
+  72% {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+
+/* "Miss. Learn. Aim again." reveal */
+@keyframes archery-msg-sub-reveal {
+  0%,
+  63% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  70%,
+  92% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  97%,
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* "RANK UP." stronger follow-up reveal */
+@keyframes archery-msg-rankup-reveal {
+  0%,
+  69% {
+    opacity: 0;
+    transform: scale(0.86) translate3d(0, 8px, 0);
+  }
+  74% {
+    opacity: 1;
+    transform: scale(1.04) translate3d(0, 0, 0);
+  }
+  77%,
+  92% {
+    opacity: 1;
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  97%,
+  100% {
+    opacity: 0;
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
+/* Reduced motion: show final frame calmly with third arrow in bullseye & text visible */
+@media (prefers-reduced-motion: reduce) {
+  .archer,
+  .archer-head,
+  .bow-rig,
+  .bowString,
+  .pull-arm,
+  .missArrow,
+  .outerRingArrow,
+  .bullseyeArrow,
+  .impactPulse,
+  .archery-msg-sub,
+  .archery-msg-rankup {
+    animation: none !important;
+  }
+
+  .archer {
+    opacity: 1;
+    transform: none;
+  }
+
+  .bow-rig {
+    transform: rotate(3deg);
+  }
+
+  .bowString {
+    transform: scaleX(0.03);
+  }
+
+  .missArrow,
+  .impactPulse {
+    opacity: 0;
+  }
+
+  .outerRingArrow {
+    opacity: 1;
+    transform: translate3d(196px, -5px, 0) rotate(-4deg);
+  }
+
+  .bullseyeArrow {
+    opacity: 1;
+    transform: translate3d(224px, 23px, 0) rotate(0deg);
+  }
+
+  .archery-msg-sub,
+  .archery-msg-rankup {
+    opacity: 1;
+    transform: none;
+  }
+}

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useMotionValueEvent, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import { AuthUser, getStoredAuthUser } from '../api/authApi';
+import { ArcheryHeroAnimation } from '../components/ui/ArcheryHeroAnimation.jsx';
 import { IdCardLanyard } from '../components/ui/IdCardLanyard';
 import {
   ArrowRightCircleIcon,
@@ -521,15 +522,21 @@ const GetStartedHomeShell: React.FC<GetStartedHomeShellProps> = ({
           {/* Scrollable Body Inside App Stage */}
           <div ref={scrollRef} className="gs-app-scroll">
             {/* Top Hero Banner Surface */}
-            <section className="gs-hero" aria-hidden="true">
+            <section className="gs-hero">
+          <div className="gs-hero-archery-slot">
+            <ArcheryHeroAnimation />
+          </div>
+
           <motion.div
             className="gs-hero-collapse-tint"
             style={{ opacity: heroTintOpacity }}
+            aria-hidden="true"
           />
 
           <motion.div
             className="gs-hero-dots"
             style={{ opacity: heroDotsOpacity, y: heroDotsY }}
+            aria-hidden="true"
           >
             <span className="gs-hero-dot gs-hero-dot--active" />
             <span className="gs-hero-dot" />
