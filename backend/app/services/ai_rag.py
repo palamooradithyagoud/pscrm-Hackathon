@@ -15,7 +15,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from upstash_vector import Index, Vector
 
 from app.core.config import get_settings
-from app.schemas.ai import ChatTurn, SimilarPyqItem, StudyNoteItem
+from app.schemas.ai import (
+    ChatTurn,
+    MentorResponsePayload,
+    SimilarPyqItem,
+    StudyNoteItem,
+    VisualBlock,
+)
+from app.services.mentor_media import format_registry_prompt_catalog
 from app.services.pdf_rag import NARAYANA_NAMESPACE
 
 _THINK_BLOCK_RE = re.compile(r"<think>[\s\S]*?</think>\s*", re.IGNORECASE)
@@ -165,7 +172,7 @@ def _get_groq_client() -> Groq:
             status_code=503,
             detail="GROQ_API_KEY must be configured in backend/.env.",
         )
-    return Groq(api_key=api_key)
+    return Groq(api_key=api_key, timeout=28.0, max_retries=1)
 
 
 def sanitize_question_text(raw: str | None) -> str | None:
@@ -200,11 +207,20 @@ def sanitize_question_text(raw: str | None) -> str | None:
 
 def _infer_subject_from_prompt(prompt: str) -> str | None:
     low = (prompt or "").lower()
-    if re.search(r"\b(chem\w*|organic|inorganic|electrochem\w*|kinetics)\b", low):
+    if re.search(
+        r"\b(chem\w*|organic|inorganic|electrochem\w*|kinetics|orbital|galvanic|kmno4|pyrolusite|hybridization|equilibrium)\b",
+        low,
+    ):
         return "Chemistry"
-    if re.search(r"\b(phys\w*|mechanics|optics|electrostat\w*|magnet\w*)\b", low):
+    if re.search(
+        r"\b(phys\w*|mechanics|optics|electrostat\w*|magnet\w*|projectile|kinematics|newton|dimensional|shm|phasor|wave|photoelectric|incline|friction|torque|gravity)\b",
+        low,
+    ):
         return "Physics"
-    if re.search(r"\b(math\w*|calcul\w*|integrat\w*|algebra|matrices|vector\w*)\b", low):
+    if re.search(
+        r"\b(math\w*|calcul\w*|integrat\w*|integral|derivative|differenti\w*|parabola|algebra|matrices|matrix|determinant|probability|vector\w*|king property)\b",
+        low,
+    ):
         return "Mathematics"
     return None
 
@@ -521,9 +537,10 @@ def _format_notes_context(notes: list[StudyNoteItem], max_chars_per_note: int = 
     lines = []
     for idx, note in enumerate(notes, start=1):
         pg = f"p.{note.page_start}" if note.page_start == note.page_end else f"pp.{note.page_start}-{note.page_end}"
+        fname = note.file_name or note.booklet or "Narayana MLM PDF"
         sec = f" | {note.section}" if note.section else ""
         lines.append(
-            f"[MLM {idx}] ({note.subject} · {note.booklet}, {pg}{sec}):\n"
+            f"[MLM {idx}] file_name=\"{fname}\" | page=\"{pg}\" | subject={note.subject}{sec} (score={note.score:.2f}):\n"
             f"{note.content[:max_chars_per_note]}"
         )
     return "\n\n".join(lines)
@@ -855,6 +872,25 @@ async def answer_doubt_with_rag(
     preferred_model: str | None = None,
     reasoning_effort: str = "low",
 ) -> dict[str, Any]:
+    is_trend, _, _, _ = _detect_trend_intent(prompt, subject)
+    if _should_use_mentor_blocks(prompt, is_trend=is_trend, subject=subject):
+        payload, model_used, related, related_notes = await generate_mentor_blocks(
+            prompt=prompt,
+            subject=subject,
+            top_k=top_k,
+            history=history,
+            db=db,
+            preferred_model=preferred_model,
+            reasoning_effort=reasoning_effort,
+        )
+        return {
+            "answer_markdown": _mentor_payload_to_markdown(payload),
+            "model_used": model_used,
+            "related_pyqs": related,
+            "related_notes": related_notes,
+            "mentor_blocks": payload.blocks,
+        }
+
     messages, related, related_notes, token_budget, allow_tables = await _prepare_rag_doubt_messages(
         prompt=prompt,
         subject=subject,
@@ -875,11 +911,328 @@ async def answer_doubt_with_rag(
         "model_used": model_used,
         "related_pyqs": related,
         "related_notes": related_notes,
+        "mentor_blocks": [],
     }
 
 
 def _sse_frame(event_name: str, payload: dict[str, Any]) -> str:
     return f"event: {event_name}\ndata: {json.dumps(payload)}\n\n"
+
+
+_SHORT_OVERRIDE_RE = re.compile(
+    r"\b(in\s+\d+\s+short\s+lines|one\s+line\s+answer|only\s+final\s+answer)\b",
+    re.IGNORECASE,
+)
+_OFFTOPIC_CHAT_RE = re.compile(
+    r"\b(cricket|joke|funny|story|movie|song|poem|recipe|weather|football|gossip)\b",
+    re.IGNORECASE,
+)
+
+
+def _should_use_mentor_blocks(prompt: str, *, is_trend: bool, subject: str | None = None) -> bool:
+    if is_trend or is_conversational_query(prompt):
+        return False
+    if _SHORT_OVERRIDE_RE.search(prompt):
+        return False
+    if _OFFTOPIC_CHAT_RE.search(prompt) and not subject and not _infer_subject_from_prompt(prompt):
+        return False
+    return len(prompt.strip()) >= 4
+
+
+def _mentor_payload_to_markdown(payload: MentorResponsePayload) -> str:
+    parts: list[str] = []
+    for block in payload.blocks:
+        if block.type == "explanation":
+            parts.append(f"{block.title}\n{block.content}")
+        elif block.type == "equation":
+            parts.append(f"{block.label}: $${block.latex.strip('$')}$$")
+        elif block.type == "visual":
+            parts.append(f"[{block.visual_kind.upper()}] {block.caption}")
+        elif block.type == "worked_example":
+            parts.append(f"Worked Example - {block.title}: {block.final_answer}")
+        elif block.type == "quiz":
+            parts.append(f"{block.title} ({len(block.questions)} MCQs)")
+    return "\n\n".join(parts)
+
+
+def _strip_json_fences(raw: str) -> str:
+    cleaned = _THINK_BLOCK_RE.sub("", raw or "").strip()
+    if cleaned.startswith("```"):
+        cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned)
+        cleaned = re.sub(r"\s*```$", "", cleaned)
+    return cleaned.strip()
+
+
+def _sanitize_mentor_citations(
+    payload: MentorResponsePayload,
+    related_notes: list[StudyNoteItem],
+) -> MentorResponsePayload:
+    valid_notes = [n for n in related_notes if n.file_name]
+    valid_by_name = {n.file_name.lower(): n for n in valid_notes}
+
+    for block in payload.blocks:
+        if block.type != "explanation":
+            continue
+        checked = []
+        for cit in block.citations:
+            matched = valid_by_name.get(cit.file_name.strip().lower())
+            if matched is None:
+                for fname_lower, note in valid_by_name.items():
+                    if cit.file_name.strip().lower() in fname_lower or fname_lower in cit.file_name.strip().lower():
+                        matched = note
+                        break
+            if matched is not None:
+                pg = (
+                    f"p.{matched.page_start}"
+                    if matched.page_start == matched.page_end
+                    else f"pp.{matched.page_start}-{matched.page_end}"
+                )
+                checked.append(
+                    cit.model_copy(
+                        update={
+                            "file_name": matched.file_name,
+                            "page_label": pg if not cit.page_label.strip() else cit.page_label.strip(),
+                        }
+                    )
+                )
+        if not checked and valid_notes:
+            top_note = valid_notes[0]
+            pg = (
+                f"p.{top_note.page_start}"
+                if top_note.page_start == top_note.page_end
+                else f"pp.{top_note.page_start}-{top_note.page_end}"
+            )
+            checked.append(
+                {
+                    "file_name": top_note.file_name,
+                    "page_label": pg,
+                    "coverage_note": f"Retrieved reference excerpt ({top_note.subject} · {top_note.section or top_note.booklet}); remaining topic explanation draws on standard JEE Main syllabus.",
+                }
+            )
+            block.citations = block.model_validate(
+                {**block.model_dump(), "citations": checked}
+            ).citations
+        else:
+            block.citations = checked
+    return payload
+
+
+def _ensure_topic_visuals(prompt: str, payload: MentorResponsePayload) -> MentorResponsePayload:
+    """Guarantee required dual visuals (trajectory diagram + horizontal/vertical animation) when topic demands them."""
+    low = (prompt or "").lower()
+    if "projectile" not in low:
+        return payload
+
+    visuals = [b for b in payload.blocks if b.type == "visual"]
+    has_diagram = any(v.visual_kind in {"diagram", "comparison"} for v in visuals)
+    has_animation = any(v.visual_kind == "animation" for v in visuals)
+
+    blocks = list(payload.blocks)
+    if not has_diagram:
+        diag = VisualBlock.model_validate(
+            {
+                "type": "visual",
+                "mode": "renderer",
+                "visual_kind": "diagram",
+                "renderer": "projectile_trajectory",
+                "params": {"angle_deg": 45.0, "speed_mps": 28.0, "gravity": 9.8},
+                "caption": "Notice how initial speed u resolves into horizontal u cos(theta) and vertical u sin(theta), while v_y = 0 at the peak H_max.",
+                "alt_text": "Labeled parabolic projectile trajectory showing u, theta, maximum height H_max, and horizontal range R.",
+            }
+        )
+        insert_at = next((i + 1 for i, b in enumerate(blocks) if b.type == "explanation"), 0)
+        blocks.insert(insert_at, diag)
+
+    if not has_animation:
+        anim = VisualBlock.model_validate(
+            {
+                "type": "visual",
+                "mode": "renderer",
+                "visual_kind": "animation",
+                "renderer": "projectile_motion_anim",
+                "params": {"angle_deg": 45.0, "speed_mps": 28.0, "gravity": 9.8},
+                "caption": "Watch the horizontal x-shadow move at steady velocity u_x while the vertical y-shadow slows rising and speeds falling under gravity g.",
+                "alt_text": "Animation showing projectile parabolic path together with simultaneous horizontal x(t) and vertical y(t) projections.",
+            }
+        )
+        insert_at = next(
+            (i + 1 for i, b in enumerate(blocks) if b.type == "equation"),
+            next((i + 1 for i, b in enumerate(blocks) if b.type == "visual"), 1),
+        )
+        blocks.insert(min(insert_at, len(blocks)), anim)
+
+    return payload.model_copy(update={"blocks": blocks})
+
+
+async def generate_mentor_blocks(
+    prompt: str,
+    subject: str | None,
+    top_k: int,
+    history: list[ChatTurn],
+    db: AsyncSession,
+    preferred_model: str | None = None,
+    reasoning_effort: str = "low",
+) -> tuple[MentorResponsePayload, str, list[SimilarPyqItem], list[StudyNoteItem]]:
+    inferred_subject = subject or _infer_subject_from_prompt(prompt)
+    related, related_notes = await asyncio.gather(
+        semantic_search_pyqs(
+            query=prompt,
+            db=db,
+            subject=inferred_subject,
+            top_k=top_k,
+            min_score=MIN_RAG_SCORE,
+        ),
+        semantic_search_notes(
+            query=prompt,
+            subject=inferred_subject,
+            top_k=min(4, top_k),
+            min_score=MIN_RAG_SCORE,
+        ),
+    )
+
+    pyq_lines = [
+        f"[PYQ {idx}] ({item.subject} > {item.chapter} > {item.topic}, {item.year or 'PYQ'}): {item.content_latex[:320]}"
+        for idx, item in enumerate(related, start=1)
+    ]
+    pyq_context = "\n".join(pyq_lines) if pyq_lines else "No direct PYQ matched this query."
+    notes_context = _format_notes_context(related_notes, max_chars_per_note=520)
+
+    registry_catalog = format_registry_prompt_catalog()
+    system_prompt = f"""You are Rankiee, RankUp's visual JEE Main tutor for Physics, Chemistry, and Mathematics.
+Return STRICT VALID JSON matching this exact object shape:
+{{
+  "blocks": [
+    {{
+      "type": "explanation",
+      "title": "Short clear section heading",
+      "content": "Start the FIRST explanation block with 2-3 sentences of crystal-clear intuition, then step-by-step simple explanation using KaTeX math ($...$). If retrieved passages only cover part of the topic (or none were retrieved), explicitly state which part the retrieved material supports.",
+      "citations": [
+        {{"file_name": "exact retrieved PDF file_name", "page_label": "p.12", "coverage_note": "Which specific part of this topic the passage supports (or note partial coverage)"}}
+      ]
+    }},
+    {{
+      "type": "equation",
+      "label": "Equation name",
+      "latex": "LaTeX formula without outer $$",
+      "symbols": [{{"symbol": "u", "meaning": "Initial speed", "unit": "m/s"}}]
+    }},
+    {{
+      "type": "visual",
+      "mode": "renderer" | "asset",
+      "visual_kind": "diagram" | "animation" | "comparison",
+      "asset_id": "only when mode=='asset', MUST be exact key from registry",
+      "renderer": "only when mode=='renderer', MUST be exact renderer name",
+      "params": {{}},
+      "caption": "Tell the student exactly what to look for in this visual",
+      "alt_text": "Accessible text description of what the visual depicts"
+    }},
+    {{
+      "type": "worked_example",
+      "title": "Worked Example: ...",
+      "problem": "Concrete JEE Main style numerical/conceptual problem in clear text + $...$",
+      "steps": ["Step 1 ...", "Step 2 ...", "Step 3 ..."],
+      "final_answer": "Concise final result with units"
+    }},
+    {{
+      "type": "quiz",
+      "title": "Quick Check (3 Questions)",
+      "questions": [
+        {{
+          "id": "q1",
+          "category": "concept",
+          "prompt": "Concept check question",
+          "options": ["Option A", "Option B", "Option C", "Option D"],
+          "correct_index": 0,
+          "explanation": "Short clear explanation of why this option is right and common pitfall"
+        }},
+        {{"id": "q2", "category": "application", "prompt": "...", "options": ["...", "...", "...", "..."], "correct_index": 1, "explanation": "..."}},
+        {{"id": "q3", "category": "common_mistake", "prompt": "...", "options": ["...", "...", "...", "..."], "correct_index": 2, "explanation": "..."}}
+      ]
+    }}
+  ]
+}}
+
+STRICT PEDAGOGICAL & VISUAL RULES:
+1. Place each visual block RIGHT BESIDE the explanation or equation part it supports — do NOT lump all visuals together if two distinct visuals support different steps!
+2. Use a static diagram or comparison ("diagram" or "comparison") for setups, structures, free-body diagrams, or comparisons (e.g., for Dimensional Analysis use renderer="dimensional_comparison" or asset_id="dimensional_comparison_diagram", and do NOT force a motion animation where motion adds little value).
+3. Use motion/animation ("animation") when motion, rotation, oscillation, or change over time is essential (e.g., for Projectile Motion include BOTH: a labeled trajectory diagram ("projectile_trajectory" or asset_id="projectile_trajectory_diagram") AND an animation showing simultaneous horizontal x(t) and vertical y(t) motion together ("projectile_motion_anim" or asset_id="projectile_motion_gif")).
+4. Whenever using mode="asset", asset_id MUST come verbatim from the Curated Registry below. Whenever using mode="renderer", renderer MUST come verbatim from the Reusable Parametric Renderers below with valid params.
+5. In EquationBlock, define every symbol as it appears. Wrap inline math cleanly in $...$ in explanation/problem/quiz strings; keep EquationBlock.latex un-delimited (no $$ around latex field).
+6. For citations, ONLY cite exact file_name and page numbers present in the Retrieved Narayana MLM Passages. If no passage covers part of the topic (or zero passages match), set citations=[] and mention in the first explanation block what the retrieved material covers (or that general JEE curriculum foundations are used because retrieved excerpts did not directly cover that subtopic).
+7. End with a 3-question quiz block having EXACTLY 3 questions: one "concept", one "application", one "common_mistake", 4 distinct options each, integer correct_index 0..3.
+
+AVAILABLE VISUALS REGISTRY & RENDERERS:
+{registry_catalog}
+"""
+
+    user_content = (
+        f"Retrieved Narayana MLM Booklets (file_name + pages):\n{notes_context}\n\n"
+        f"Retrieved JEE Main PYQs:\n{pyq_context}\n\n"
+        f"Student Topic / Request:\n{prompt}"
+    )
+
+    messages: list[dict[str, str]] = [{"role": "system", "content": system_prompt}]
+    for turn in history[-4:]:
+        messages.append({"role": turn.role, "content": turn.content})
+    messages.append({"role": "user", "content": user_content})
+
+    settings = get_settings()
+    client = _get_groq_client()
+    allowed_models = {settings.GROQ_MODEL, "openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b"}
+    ordered: list[str] = []
+    if preferred_model and preferred_model in allowed_models:
+        ordered.append(preferred_model)
+    ordered.extend([settings.GROQ_MODEL, "openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b"])
+    candidates = list(dict.fromkeys(ordered))
+
+    token_budget = 3400 if reasoning_effort == "high" else (2900 if reasoning_effort == "medium" else 2500)
+    last_exc: Exception | None = None
+
+    for model_name in candidates:
+        if not model_name:
+            continue
+        attempt_messages = list(messages)
+        for attempt in range(2):
+            try:
+                create_kwargs: dict[str, Any] = {
+                    "model": model_name,
+                    "messages": attempt_messages,
+                    "temperature": 0.2,
+                    "max_completion_tokens": token_budget,
+                    "response_format": {"type": "json_object"},
+                }
+                if reasoning_effort and "gpt-oss" in model_name:
+                    create_kwargs["reasoning_effort"] = reasoning_effort
+
+                completion = await asyncio.to_thread(
+                    client.chat.completions.create,
+                    **create_kwargs,
+                )
+                raw_content = _strip_json_fences(completion.choices[0].message.content or "")
+                parsed = json.loads(raw_content)
+                validated = MentorResponsePayload.model_validate(parsed)
+                grounded = _sanitize_mentor_citations(validated, related_notes)
+                enriched = _ensure_topic_visuals(prompt, grounded)
+                return enriched, model_name, related, related_notes
+            except Exception as exc:
+                last_exc = exc
+                if attempt == 0:
+                    attempt_messages = attempt_messages + [
+                        {
+                            "role": "user",
+                            "content": (
+                                f"Your previous JSON failed backend schema validation with error:\n{exc}\n\n"
+                                "Return corrected strict JSON only. Ensure valid curated asset_id or renderer + params, "
+                                "at least one explanation block, one visual block, and one 3-question quiz block."
+                            ),
+                        }
+                    ]
+                    continue
+
+    raise HTTPException(
+        status_code=502,
+        detail=f"Mentor structured generation failed validation: {last_exc}",
+    )
 
 
 def _has_open_math_block(lines: list[str]) -> bool:
@@ -898,7 +1251,46 @@ async def stream_doubt_with_rag(
     preferred_model: str | None = None,
     reasoning_effort: str = "low",
 ) -> AsyncIterator[str]:
-    """Stream Rankiee RAG answers line-by-line as SSE events."""
+    """Stream Rankiee RAG answers (typed mentor blocks or line-by-line SSE events)."""
+    is_trend, _, _, _ = _detect_trend_intent(prompt, subject)
+    if _should_use_mentor_blocks(prompt, is_trend=is_trend, subject=subject):
+        try:
+            payload, model_used, related, related_notes = await generate_mentor_blocks(
+                prompt=prompt,
+                subject=subject,
+                top_k=top_k,
+                history=history,
+                db=db,
+                preferred_model=preferred_model,
+                reasoning_effort=reasoning_effort,
+            )
+        except HTTPException as exc:
+            yield _sse_frame("error", {"detail": exc.detail})
+            return
+        except Exception as exc:
+            yield _sse_frame("error", {"detail": str(exc)})
+            return
+
+        yield _sse_frame(
+            "sources",
+            {
+                "related_pyqs": [item.model_dump(mode="json") for item in related],
+                "related_notes": [note.model_dump(mode="json") for note in related_notes],
+            },
+        )
+        for block in payload.blocks:
+            yield _sse_frame("mentor_block", {"block": block.model_dump(mode="json")})
+            await asyncio.sleep(0.06)
+        yield _sse_frame(
+            "done",
+            {
+                "model_used": model_used,
+                "structured": True,
+                "answer_markdown": _mentor_payload_to_markdown(payload),
+            },
+        )
+        return
+
     messages, related, related_notes, token_budget, allow_tables = await _prepare_rag_doubt_messages(
         prompt=prompt,
         subject=subject,

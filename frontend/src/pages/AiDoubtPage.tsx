@@ -3,6 +3,7 @@ import { ThinkingOrb } from 'thinking-orbs';
 import {
   askAiDoubtStream,
   ChatTurn,
+  MentorBlock,
   SimilarPyqItem,
   StudyNoteItem,
 } from '../api/aiApi';
@@ -15,6 +16,7 @@ import {
 } from '../api/practiceApi';
 import { PromptInput } from '../components/ui/AiChatInput';
 import { MathText } from '../components/ui/MathText';
+import { MentorBlocksView } from '../components/ui/MentorBlocksView';
 import { PyqSolverCard } from '../components/ui/PyqSolverCard';
 import { formatChapterTitle } from '../utils/chapterDisplay';
 import { playCorrectSound, playWrongSound, primeAudioFeedback } from '../utils/soundFeedback';
@@ -25,6 +27,7 @@ interface AiMessageItem {
   role: 'user' | 'assistant';
   content: string;
   lines?: string[];
+  mentorBlocks?: MentorBlock[];
   streaming?: boolean;
   attachmentNames?: string[];
   relatedPyqs?: SimilarPyqItem[];
@@ -187,6 +190,7 @@ export const AiDoubtPage: React.FC<AiDoubtPageProps> = ({
       role: 'assistant',
       content: '',
       lines: [],
+      mentorBlocks: [],
       streaming: true,
     };
 
@@ -281,7 +285,32 @@ export const AiDoubtPage: React.FC<AiDoubtPageProps> = ({
           onLine: (line) => {
             enqueueLine(line);
           },
-          onDone: () => {
+          onMentorBlock: (block) => {
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === botId
+                  ? {
+                      ...m,
+                      mentorBlocks: [...(m.mentorBlocks || []), block],
+                    }
+                  : m,
+              ),
+            );
+            scrollToBottom(false);
+          },
+          onDone: (_modelUsed, answerMarkdown) => {
+            if (answerMarkdown) {
+              setMessages((prev) =>
+                prev.map((m) =>
+                  m.id === botId
+                    ? {
+                        ...m,
+                        content: answerMarkdown,
+                      }
+                    : m,
+                ),
+              );
+            }
             streamDone = true;
             if (queuedLines.length === 0 && dripTimer === null) {
               resolveDrained?.();
@@ -308,7 +337,14 @@ export const AiDoubtPage: React.FC<AiDoubtPageProps> = ({
       }
       if (!controller.signal.aborted) {
         setMessages((prev) =>
-          prev.filter((m) => !(m.id === botId && (m.lines?.length ?? 0) === 0)),
+          prev.filter(
+            (m) =>
+              !(
+                m.id === botId &&
+                (m.lines?.length ?? 0) === 0 &&
+                (m.mentorBlocks?.length ?? 0) === 0
+              ),
+          ),
         );
         setError(err instanceof Error ? err.message : 'Unable to reach Rankiee right now.');
       }
@@ -383,10 +419,12 @@ export const AiDoubtPage: React.FC<AiDoubtPageProps> = ({
             <div className="ai-page-body-inner">
               <div className="ai-chat-list">
                 {messages.map((msg) => {
+                  const hasMentorBlocks = (msg.mentorBlocks?.length ?? 0) > 0;
+                  const hasLines = (msg.lines?.length ?? 0) > 0;
                   const isInitialThinking =
-                    msg.role === 'assistant' && msg.streaming && (msg.lines?.length ?? 0) === 0;
+                    msg.role === 'assistant' && msg.streaming && !hasLines && !hasMentorBlocks;
                   const isMidStream =
-                    msg.role === 'assistant' && msg.streaming && (msg.lines?.length ?? 0) > 0;
+                    msg.role === 'assistant' && msg.streaming && (hasLines || hasMentorBlocks);
 
                   return (
                     <div
@@ -408,6 +446,15 @@ export const AiDoubtPage: React.FC<AiDoubtPageProps> = ({
                           </span>
                           <span className="rk-thinking-label">Thinking…</span>
                         </div>
+                      ) : hasMentorBlocks ? (
+                        <>
+                          <MentorBlocksView blocks={msg.mentorBlocks!} />
+                          {isMidStream && (
+                            <div className="rk-streaming-orb-tail" aria-hidden="true">
+                              <ThinkingOrb state="composing" size={20} theme="light" />
+                            </div>
+                          )}
+                        </>
                       ) : (
                         <div className="ai-stream-lines">
                           {groupLinesIntoSegments(
@@ -480,9 +527,7 @@ export const AiDoubtPage: React.FC<AiDoubtPageProps> = ({
                                   <span>
                                     {pyq.subject} • {formatChapterTitle(pyq.chapter)}
                                   </span>
-                                  <span>
-                                    {pyq.year ?? 'PYQ'} · {Math.round(pyq.score * 100)}% match
-                                  </span>
+                                  <span>{pyq.year ?? 'PYQ'}</span>
                                 </div>
                                 <MathText text={pyq.content_latex} className="ai-related-snippet" />
                               </button>
@@ -511,11 +556,9 @@ export const AiDoubtPage: React.FC<AiDoubtPageProps> = ({
                                 >
                                   <div className="ai-related-meta">
                                     <span>
-                                      {note.subject} • {note.booklet}
+                                      {note.subject} • {note.file_name || note.booklet}
                                     </span>
-                                    <span>
-                                      {pageLabel} · {Math.round(note.score * 100)}% match
-                                    </span>
+                                    <span>{pageLabel}</span>
                                   </div>
                                   <div
                                     className={isExpanded ? 'ai-note-full' : 'ai-related-snippet'}

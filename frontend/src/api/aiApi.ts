@@ -40,11 +40,81 @@ export interface ChatTurn {
   content: string;
 }
 
+export interface MentorCitation {
+  file_name: string;
+  page_label: string;
+  coverage_note: string;
+}
+
+export interface MentorSymbolDefinition {
+  symbol: string;
+  meaning: string;
+  unit: string;
+}
+
+export interface MentorExplanationBlock {
+  type: 'explanation';
+  title: string;
+  content: string;
+  citations: MentorCitation[];
+}
+
+export interface MentorEquationBlock {
+  type: 'equation';
+  label: string;
+  latex: string;
+  symbols: MentorSymbolDefinition[];
+}
+
+export interface MentorVisualBlock {
+  type: 'visual';
+  mode: 'asset' | 'renderer';
+  visual_kind: 'diagram' | 'animation' | 'comparison';
+  asset_id?: string | null;
+  renderer?: string | null;
+  params: Record<string, unknown>;
+  caption: string;
+  alt_text: string;
+  asset_url?: string | null;
+  static_asset_url?: string | null;
+}
+
+export interface MentorWorkedExampleBlock {
+  type: 'worked_example';
+  title: string;
+  problem: string;
+  steps: string[];
+  final_answer: string;
+}
+
+export interface MentorQuizQuestion {
+  id: string;
+  category: 'concept' | 'application' | 'common_mistake';
+  prompt: string;
+  options: [string, string, string, string];
+  correct_index: number;
+  explanation: string;
+}
+
+export interface MentorQuizBlock {
+  type: 'quiz';
+  title: string;
+  questions: MentorQuizQuestion[];
+}
+
+export type MentorBlock =
+  | MentorExplanationBlock
+  | MentorEquationBlock
+  | MentorVisualBlock
+  | MentorWorkedExampleBlock
+  | MentorQuizBlock;
+
 export interface AskDoubtResponse {
   answer_markdown: string;
   model_used: string;
   related_pyqs: SimilarPyqItem[];
   related_notes?: StudyNoteItem[];
+  mentor_blocks?: MentorBlock[];
 }
 
 export interface SemanticSearchResponse {
@@ -145,7 +215,8 @@ export async function askAiDoubt(
 export interface AskDoubtStreamCallbacks {
   onSources?: (sources: { relatedPyqs: SimilarPyqItem[]; relatedNotes: StudyNoteItem[] }) => void;
   onLine?: (line: string) => void;
-  onDone?: (modelUsed: string) => void;
+  onMentorBlock?: (block: MentorBlock) => void;
+  onDone?: (modelUsed: string, answerMarkdown?: string) => void;
 }
 
 export async function askAiDoubtStream(
@@ -204,8 +275,15 @@ export async function askAiDoubtStream(
       });
     } else if (eventName === 'line') {
       callbacks.onLine?.(String(payload.line ?? ''));
+    } else if (eventName === 'mentor_block') {
+      if (payload.block && typeof payload.block === 'object') {
+        callbacks.onMentorBlock?.(payload.block as MentorBlock);
+      }
     } else if (eventName === 'done') {
-      callbacks.onDone?.(String(payload.model_used ?? ''));
+      callbacks.onDone?.(
+        String(payload.model_used ?? ''),
+        typeof payload.answer_markdown === 'string' ? payload.answer_markdown : undefined,
+      );
     } else if (eventName === 'error') {
       throw new Error(String(payload.detail || 'Stream error from Rankiee'));
     }

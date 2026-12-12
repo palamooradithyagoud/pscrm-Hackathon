@@ -175,3 +175,101 @@ def test_ai_trend_comparison_grounded_in_sql_without_fake_cards(client: TestClie
     assert "2-mark" not in ans.lower()
     assert "3-mark" not in ans.lower()
     assert "chemical kinetics" in ans.lower() or "coordination" in ans.lower()
+
+
+def test_mentor_visual_registry_and_payload_validation() -> None:
+    from pathlib import Path
+    import pytest
+    from pydantic import ValidationError
+    from app.schemas.ai import MentorResponsePayload, VisualBlock
+    from app.services.mentor_media import CURATED_MEDIA_REGISTRY
+
+    media_root = Path(__file__).resolve().parents[2] / "frontend" / "public"
+    for asset in CURATED_MEDIA_REGISTRY.values():
+        assert (media_root / asset.asset_url.lstrip("/")).is_file(), f"Missing {asset.asset_url}"
+        assert (media_root / asset.static_asset_url.lstrip("/")).is_file(), f"Missing {asset.static_asset_url}"
+
+    with pytest.raises(ValidationError):
+        VisualBlock.model_validate(
+            {
+                "type": "visual",
+                "mode": "asset",
+                "visual_kind": "diagram",
+                "asset_id": "non_existent_diagram_999",
+                "caption": "Invalid asset id should fail",
+                "alt_text": "Invalid asset id",
+            }
+        )
+
+    with pytest.raises(ValidationError):
+        VisualBlock.model_validate(
+            {
+                "type": "visual",
+                "mode": "renderer",
+                "visual_kind": "diagram",
+                "renderer": "projectile_trajectory",
+                "params": {"angle_deg": 175},
+                "caption": "Out of bounds launch angle should fail",
+                "alt_text": "Out of bounds launch angle",
+            }
+        )
+
+    with pytest.raises(ValidationError):
+        MentorResponsePayload.model_validate(
+            {
+                "blocks": [
+                    {
+                        "type": "explanation",
+                        "title": "Only explanation",
+                        "content": "This payload omits required visual and quiz blocks so backend rejects it.",
+                        "citations": [],
+                    }
+                ]
+            }
+        )
+
+
+def test_ai_mentor_projectile_motion_and_dimensional_analysis(client: TestClient) -> None:
+    proj_resp = client.post(
+        "/api/ai/ask",
+        json={"prompt": "Explain projectile motion", "subject": "Physics", "top_k": 4},
+    )
+    assert proj_resp.status_code == 200
+    proj_blocks = proj_resp.json()["mentor_blocks"]
+    proj_types = [b["type"] for b in proj_blocks]
+    assert "explanation" in proj_types
+    assert "worked_example" in proj_types
+    assert "quiz" in proj_types
+
+    proj_visuals = [b for b in proj_blocks if b["type"] == "visual"]
+    assert any(v["visual_kind"] in {"diagram", "comparison"} for v in proj_visuals)
+    assert any(v["visual_kind"] == "animation" for v in proj_visuals)
+
+    proj_quiz = next(b for b in proj_blocks if b["type"] == "quiz")
+    assert len(proj_quiz["questions"]) == 3
+    assert {q["category"] for q in proj_quiz["questions"]} == {"concept", "application", "common_mistake"}
+    assert all(len(q["options"]) == 4 and 0 <= q["correct_index"] <= 3 for q in proj_quiz["questions"])
+
+    with client.stream(
+        "POST",
+        "/api/ai/ask/stream",
+        json={"prompt": "Explain dimensional analysis", "subject": "Physics", "top_k": 4},
+    ) as dim_stream:
+        assert dim_stream.status_code == 200
+        stream_text = "".join(dim_stream.iter_text())
+    assert "event: mentor_block" in stream_text
+    assert "dimensional" in stream_text.lower()
+    assert "worked_example" in stream_text
+
+    dim_resp = client.post(
+        "/api/ai/ask",
+        json={"prompt": "Explain dimensional analysis", "subject": "Physics", "top_k": 4},
+    )
+    assert dim_resp.status_code == 200
+    dim_blocks = dim_resp.json()["mentor_blocks"]
+    dim_visuals = [b for b in dim_blocks if b["type"] == "visual"]
+    assert len(dim_visuals) >= 1
+    assert any(v["visual_kind"] in {"comparison", "diagram"} for v in dim_visuals)
+    assert any(b["type"] == "worked_example" for b in dim_blocks)
+    assert any(b["type"] == "quiz" and len(b["questions"]) == 3 for b in dim_blocks)
+
