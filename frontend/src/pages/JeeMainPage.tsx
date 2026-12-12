@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { SimilarPyqItem } from '../api/aiApi';
 import {
   addToDoubtQueue,
   checkPracticeAnswer,
@@ -34,6 +35,7 @@ import { JeeSubjectChaptersView } from '../components/ui/JeeSubjectChaptersView'
 import { MathText } from '../components/ui/MathText';
 import { PyqSolverCard } from '../components/ui/PyqSolverCard';
 import { formatChapterTitle } from '../utils/chapterDisplay';
+import { AiDoubtPage } from './AiDoubtPage';
 import { loadSavedExamDate, saveExamDate } from '../utils/examCountdown';
 import {
   playCorrectSound,
@@ -89,6 +91,8 @@ export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = '
   >('chapters');
   const [questionsSubTab, setQuestionsSubTab] = useState<'all' | 'topics'>('all');
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [aiDoubtOpen, setAiDoubtOpen] = useState(false);
+  const [selectedAiPyq, setSelectedAiPyq] = useState<SimilarPyqItem | null>(null);
   const [examDate, setExamDate] = useState<string>(loadSavedExamDate);
 
   useEffect(() => {
@@ -515,6 +519,23 @@ export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = '
         ? 'Database connection required'
         : 'Loading PYQs...';
 
+  if (aiDoubtOpen && !selectedAiPyq) {
+    return (
+      <AiDoubtPage
+        onBack={() => setAiDoubtOpen(false)}
+        onSelectPyq={(pyq) => {
+          setSelectedAiPyq(pyq);
+          setAiDoubtOpen(false);
+        }}
+        onOpenPyqBank={() => {
+          setAiDoubtOpen(false);
+          setActiveTab('practice');
+          handleOpenAllPyqs('all');
+        }}
+      />
+    );
+  }
+
   return (
     <div className="jm-viewport">
       {activeTab === 'doubts' ? (
@@ -530,6 +551,13 @@ export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = '
                 <h1>Doubt Queue</h1>
               </div>
             </div>
+            <button
+              type="button"
+              className="jm-ask-ai-pill"
+              onClick={() => setAiDoubtOpen(true)}
+            >
+              Ask AI Doubt
+            </button>
           </div>
         </header>
       ) : activeTab === 'practice' &&
@@ -556,6 +584,13 @@ export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = '
                   </svg>
                 </button>
               )}
+              <button
+                type="button"
+                className="jm-ask-ai-pill"
+                onClick={() => setAiDoubtOpen(true)}
+              >
+                Ask AI
+              </button>
             </div>
 
             <div className="jm-hub-title-block">
@@ -1479,6 +1514,53 @@ export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = '
             </section>
           </div>
         </main>
+      )}
+
+      {selectedAiPyq && (
+        <div
+          className="jm-sol-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Practice Selected PYQ"
+          onClick={() => setSelectedAiPyq(null)}
+        >
+          <div className="jm-sol-similar-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="jm-sol-modal-head">
+              <div>
+                <div className="jm-sol-modal-title">JEE Main PYQ</div>
+                <div className="jm-sol-modal-sub">
+                  {selectedAiPyq.subject} • {formatChapterTitle(selectedAiPyq.chapter)}
+                </div>
+              </div>
+              <button
+                type="button"
+                className="jm-hub-back-circle"
+                onClick={() => setSelectedAiPyq(null)}
+                aria-label="Close question modal"
+              >
+                ✕
+              </button>
+            </div>
+
+            <PyqSolverCard
+              question={selectedAiPyq}
+              displayIndex={1}
+              attempt={attempts[selectedAiPyq.id]}
+              checkResult={checkResults[selectedAiPyq.id]}
+              inDoubt={doubtIds.has(selectedAiPyq.id)}
+              selectedMcqValue={selectedMcq[selectedAiPyq.id]}
+              numInputValue={numInputs[selectedAiPyq.id] || ''}
+              selectedTag={selectedTags[selectedAiPyq.id] || 'Concept Gap'}
+              onSelectMcq={handleSelectMcq}
+              onChangeNumInput={handleChangeNumInput}
+              onSelectTag={(qId, tag) =>
+                setSelectedTags((prev) => ({ ...prev, [qId]: tag }))
+              }
+              onSubmit={handlePracticeSubmit}
+              onAddDoubt={handleAddDoubt}
+            />
+          </div>
+        </div>
       )}
     </div>
   );

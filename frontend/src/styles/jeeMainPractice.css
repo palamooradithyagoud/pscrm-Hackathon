@@ -2492,14 +2492,20 @@
   display: block;
 }
 
-.jm-sol-show-ans-bar {
+.jm-sol-wrong-actions {
   margin-top: 16px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.jm-sol-show-ans-bar {
   width: 100%;
-  height: 32px;
+  height: 34px;
   border-radius: 999px;
-  border: 1px solid #93c5fd;
-  background: #eff6ff;
-  color: #2563eb;
+  border: 1px solid #d4d4d8;
+  background: #fafafa;
+  color: #171717;
   font-family: inherit;
   font-size: 12px;
   font-weight: 700;
@@ -2512,7 +2518,34 @@
 }
 
 .jm-sol-show-ans-bar:hover {
-  background: #dbeafe;
+  background: #f4f4f6;
+}
+
+.jm-sol-ai-hint-bar {
+  width: 100%;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid rgba(230, 0, 126, 0.35);
+  background: #fdf2f7;
+  color: #e6007e;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  outline: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.jm-sol-ai-hint-bar:hover:not(:disabled) {
+  background: #fce7f3;
+}
+
+.jm-sol-ai-hint-bar:disabled {
+  opacity: 0.65;
+  cursor: wait;
 }
 
 .jm-sol-options {
@@ -3026,4 +3059,151 @@
 
 .jm-sol-foot-btn--retry:active {
   background: #f4f4f6;
+}
+
+/* AI Assistant & Upstash Vector Integration (flat white/magenta) */
+.jm-ask-ai-pill {
+  margin-left: auto;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(230, 0, 126, 0.35);
+  background: #fdf2f7;
+  color: #e6007e;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.jm-ask-ai-pill:hover {
+  background: #fce7f3;
+  border-color: #e6007e;
+}
+
+.jm-sol-ai-card {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(230, 0, 126, 0.25);
+  background: #fdf2f7;
+  color: #171717;
+}
+
+.jm-sol-ai-label {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #e6007e;
+  margin-bottom: 6px;
+}
+
+.jm-sol-ai-body {
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: #171717;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.jm-sol-ai-error {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.jm-sol-ai-sol-btn {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(230, 0, 126, 0.35);
+  background: #ffffff;
+  color: #e6007e;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.jm-sol-ai-sol-btn:hover:not(:disabled) {
+  background: #fdf2f7;
+}
+
+.jm-sol-ai-sol-btn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.jm-sol-ai-sol-wrap {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #e4e4e7;
+}
+
+.jm-sol-similar-section {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid #e4e4e7;
+}
+
+.jm-sol-similar-trigger {
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  border: 1px solid #e4e4e7;
+  background: #ffffff;
+  color: #171717;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.jm-sol-similar-trigger:hover:not(:disabled) {
+  border-color: #e6007e;
+  background: #fdf2f7;
+}
+
+.jm-sol-similar-trigger:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.jm-sol-similar-list {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.jm-sol-similar-modal {
+  width: 100%;
+  max-width: 540px;
+  max-height: 86vh;
+  overflow-y: auto;
+  background: #ffffff;
+  border: 1px solid #e4e4e7;
+  border-radius: 18px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }

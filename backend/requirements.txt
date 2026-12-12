@@ -6,3 +6,5 @@ sqlalchemy[asyncio]>=2.0.36
 asyncpg>=0.30.0
 psycopg[binary]>=3.2.3
 python-dotenv>=1.0.1
+upstash-vector>=0.7.0
+groq>=0.13.0

@@ -12,12 +12,14 @@ import { PreviewModal } from './components/ui/PreviewModal';
 import { TestimonialsSection } from './components/sections/TestimonialsSection';
 import { WhySection } from './components/sections/WhySection';
 import { CourseItem } from './data/rankupData';
+import { AiDoubtPage } from './pages/AiDoubtPage';
 import { GetStartedPage } from './pages/GetStartedPage';
 import { JeeMainPage } from './pages/JeeMainPage';
 
 const GET_STARTED_PATH = '/get-started';
 const JEE_MAIN_PATH = '/jee-main';
 const DOUBTS_PATH = '/doubts';
+const AI_PATH = '/ai';
 const DEFAULT_TITLE = 'RankUp — India’s First Personalized Practicing Platform';
 
 const normalizePath = (pathname: string) => pathname.replace(/\/+$/, '') || '/';
@@ -43,6 +45,8 @@ export function App() {
       document.title = 'JEE Main — RankUp';
     } else if (path === DOUBTS_PATH) {
       document.title = 'Doubt Queue — RankUp';
+    } else if (path === AI_PATH) {
+      document.title = 'Rankiee — RankUp';
     } else {
       document.title = DEFAULT_TITLE;
     }
@@ -63,6 +67,16 @@ export function App() {
       <GetStartedPage
         onOpenJeeMain={() => navigateTo(JEE_MAIN_PATH)}
         onOpenDoubts={() => navigateTo(DOUBTS_PATH)}
+        onOpenAi={() => navigateTo(AI_PATH)}
+      />
+    );
+  }
+
+  if (path === AI_PATH) {
+    return (
+      <AiDoubtPage
+        onBack={() => navigateTo(GET_STARTED_PATH)}
+        onOpenPyqBank={() => navigateTo(JEE_MAIN_PATH)}
       />
     );
   }

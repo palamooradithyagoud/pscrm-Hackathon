@@ -33,6 +33,11 @@ class Settings(BaseSettings):
     SUPABASE_ANON_KEY: str = ""
     SUPABASE_SERVICE_ROLE_KEY: str = ""
 
+    UPSTASH_VECTOR_REST_URL: str = ""
+    UPSTASH_VECTOR_REST_TOKEN: str = ""
+    GROQ_API_KEY: str = ""
+    GROQ_MODEL: str = "openai/gpt-oss-120b"
+
     @property
     def async_database_url(self) -> str:
         """Convert standard postgresql:// URL (or host/password fields) to postgresql+asyncpg://."""

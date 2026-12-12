@@ -50,10 +50,15 @@ const GOAL_MILESTONES: Array<{ id: string; Icon: React.FC<{ size?: number; class
 interface GetStartedPageProps {
   onOpenJeeMain?: () => void;
   onOpenDoubts?: () => void;
+  onOpenAi?: () => void;
 }
 
 /** Layout-only mobile design shell rendered at /get-started. */
-export const GetStartedPage: React.FC<GetStartedPageProps> = ({ onOpenJeeMain, onOpenDoubts }) => {
+export const GetStartedPage: React.FC<GetStartedPageProps> = ({
+  onOpenJeeMain,
+  onOpenDoubts,
+  onOpenAi,
+}) => {
   const [activeTab, setActiveTab] = useState<DockTab>('home');
   const [showStickyPill, setShowStickyPill] = useState(false);
   const [ntaFilled, setNtaFilled] = useState(false);
@@ -397,8 +402,9 @@ export const GetStartedPage: React.FC<GetStartedPageProps> = ({ onOpenJeeMain, o
             </nav>
             <motion.button
               type="button"
-              aria-label="Quick Action"
+              aria-label="Ask RankUp AI"
               className="gs-bottom-orb"
+              onClick={() => onOpenAi?.()}
               whileHover={prefersReduced ? undefined : { scale: 1.04 }}
               whileTap={prefersReduced ? undefined : { scale: 0.92 }}
               transition={{ type: 'spring', stiffness: 450, damping: 22 }}

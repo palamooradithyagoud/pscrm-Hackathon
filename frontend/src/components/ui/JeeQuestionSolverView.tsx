@@ -1,11 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import {
+  explainQuestion,
+  getSimilarPyqs,
+  SimilarPyqItem,
+} from '../../api/aiApi';
+import {
   CheckAnswerResponse,
   FailureTag,
   QuestionItem,
 } from '../../api/practiceApi';
+import { formatChapterTitle } from '../../utils/chapterDisplay';
 import { PracticeAttemptRecord } from './JeeMainHubOverview';
 import { MathText } from './MathText';
+import { PyqSolverCard } from './PyqSolverCard';
 
 function toYouTubeEmbedUrl(urlOrId: string): string | null {
   const trimmed = urlOrId.trim();
@@ -61,6 +68,12 @@ interface JeeQuestionSolverViewProps {
   onCheckAnswer: (question: QuestionItem) => void;
   onRetry: (questionId: string) => void;
   onAddDoubt: (questionId: string) => void;
+  allAttempts?: Record<string, PracticeAttemptRecord>;
+  allCheckResults?: Record<string, CheckAnswerResponse>;
+  doubtIds?: Set<string>;
+  allSelectedMcq?: Record<string, string>;
+  allNumInputs?: Record<string, string>;
+  allSelectedTags?: Record<string, FailureTag>;
 }
 
 function formatQuestionTimer(seconds: number): string {
@@ -94,12 +107,26 @@ export const JeeQuestionSolverView: React.FC<JeeQuestionSolverViewProps> = ({
   onCheckAnswer,
   onRetry,
   onAddDoubt,
+  allAttempts = {},
+  allCheckResults = {},
+  doubtIds = new Set<string>(),
+  allSelectedMcq = {},
+  allNumInputs = {},
+  allSelectedTags = {},
 }) => {
   const [secondsElapsed, setSecondsElapsed] = useState(0);
   const [tagMenuOpen, setTagMenuOpen] = useState(false);
   const [revealAnswer, setRevealAnswer] = useState(false);
   const [videoPromptDismissed, setVideoPromptDismissed] = useState(false);
   const [videoModalOpen, setVideoModalOpen] = useState(false);
+  const [aiHint, setAiHint] = useState<string | null>(null);
+  const [aiHintLoading, setAiHintLoading] = useState(false);
+  const [aiSolution, setAiSolution] = useState<string | null>(null);
+  const [aiSolutionLoading, setAiSolutionLoading] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [similarPyqs, setSimilarPyqs] = useState<SimilarPyqItem[] | null>(null);
+  const [similarLoading, setSimilarLoading] = useState(false);
+  const [activeSimilarPyq, setActiveSimilarPyq] = useState<SimilarPyqItem | null>(null);
 
   useEffect(() => {
     setSecondsElapsed(0);
@@ -107,11 +134,73 @@ export const JeeQuestionSolverView: React.FC<JeeQuestionSolverViewProps> = ({
     setRevealAnswer(false);
     setVideoPromptDismissed(false);
     setVideoModalOpen(false);
+    setAiHint(null);
+    setAiSolution(null);
+    setAiError(null);
+    setSimilarPyqs(null);
+    setActiveSimilarPyq(null);
     const timer = window.setInterval(() => {
       setSecondsElapsed((s) => s + 1);
     }, 1000);
     return () => window.clearInterval(timer);
   }, [q.id]);
+
+  const handleLoadAiHint = async () => {
+    if (aiHintLoading) return;
+    if (aiHint) {
+      setAiHint(null);
+      return;
+    }
+    setAiHintLoading(true);
+    setAiError(null);
+    try {
+      const wrongGuess = q.question_type === 'MCQ' ? selectedMcqValue : numInputValue;
+      const out = await explainQuestion(q.id, 'hint', wrongGuess);
+      setAiHint(out.content_markdown);
+      if (out.related_pyqs.length > 0 && !similarPyqs) {
+        setSimilarPyqs(out.related_pyqs);
+      }
+    } catch (err) {
+      setAiError(err instanceof Error ? err.message : 'Unable to generate AI hint.');
+    } finally {
+      setAiHintLoading(false);
+    }
+  };
+
+  const handleLoadAiSolution = async () => {
+    if (aiSolutionLoading) return;
+    setAiSolutionLoading(true);
+    setAiError(null);
+    try {
+      const out = await explainQuestion(q.id, 'solution');
+      setAiSolution(out.content_markdown);
+      if (out.related_pyqs.length > 0 && !similarPyqs) {
+        setSimilarPyqs(out.related_pyqs);
+      }
+    } catch (err) {
+      setAiError(err instanceof Error ? err.message : 'Unable to generate AI solution.');
+    } finally {
+      setAiSolutionLoading(false);
+    }
+  };
+
+  const handleLoadSimilarPyqs = async () => {
+    if (similarLoading) return;
+    if (similarPyqs !== null) {
+      setSimilarPyqs(null);
+      return;
+    }
+    setSimilarLoading(true);
+    setAiError(null);
+    try {
+      const out = await getSimilarPyqs(q.id, 3);
+      setSimilarPyqs(out.items);
+    } catch (err) {
+      setAiError(err instanceof Error ? err.message : 'Unable to fetch similar PYQs.');
+    } finally {
+      setSimilarLoading(false);
+    }
+  };
 
   useEffect(() => {
     if (!res) {
@@ -264,16 +353,35 @@ export const JeeQuestionSolverView: React.FC<JeeQuestionSolverViewProps> = ({
           )}
         </div>
 
-        {/* Show Correct Answer Toggle Strip (when answer is wrong) */}
+        {/* Show Correct Answer & AI Hint Toggle Row (when answer is wrong) */}
         {res && !res.is_correct && (
-          <button
-            type="button"
-            className="jm-sol-show-ans-bar"
-            onClick={() => setRevealAnswer((prev) => !prev)}
-          >
-            {revealAnswer ? 'Hide correct answer' : 'Show correct answer'}
-          </button>
+          <div className="jm-sol-wrong-actions">
+            <button
+              type="button"
+              className="jm-sol-show-ans-bar"
+              onClick={() => setRevealAnswer((prev) => !prev)}
+            >
+              {revealAnswer ? 'Hide correct answer' : 'Show correct answer'}
+            </button>
+            <button
+              type="button"
+              className="jm-sol-ai-hint-bar"
+              onClick={() => void handleLoadAiHint()}
+              disabled={aiHintLoading}
+            >
+              {aiHintLoading ? 'Thinking…' : aiHint ? 'Hide AI Hint' : 'AI Hint'}
+            </button>
+          </div>
         )}
+
+        {aiHint && (
+          <div className="jm-sol-ai-card">
+            <div className="jm-sol-ai-label">AI Concept Hint (Groq)</div>
+            <MathText text={aiHint} className="jm-sol-ai-body" />
+          </div>
+        )}
+
+        {aiError && <div className="jm-sol-ai-error">{aiError}</div>}
 
         {/* Vertical Stacked Options (or Numerical Input) */}
         {q.question_type === 'MCQ' ? (
@@ -369,9 +477,25 @@ export const JeeQuestionSolverView: React.FC<JeeQuestionSolverViewProps> = ({
                   ? `Correct! — Answer: ${res.correct_answer} (+${res.marks_awarded} marks)`
                   : `Correct Answer: ${res.correct_answer}`}
               </strong>
+              {!aiSolution && (
+                <button
+                  type="button"
+                  className="jm-sol-ai-sol-btn"
+                  onClick={() => void handleLoadAiSolution()}
+                  disabled={aiSolutionLoading}
+                >
+                  {aiSolutionLoading ? 'Solving…' : 'AI Step-by-Step'}
+                </button>
+              )}
             </div>
             {res.solution_latex && (
               <MathText text={res.solution_latex} className="jm-solution" />
+            )}
+            {aiSolution && (
+              <div className="jm-sol-ai-sol-wrap">
+                <div className="jm-sol-ai-label">AI Step-by-Step Solution (Groq)</div>
+                <MathText text={aiSolution} className="jm-sol-ai-body" />
+              </div>
             )}
           </div>
         )}
@@ -382,6 +506,52 @@ export const JeeQuestionSolverView: React.FC<JeeQuestionSolverViewProps> = ({
             <strong>{att.is_correct ? 'Correct' : 'Incorrect'}</strong>
           </div>
         )}
+
+        {/* Similar PYQs via Upstash Vector */}
+        <div className="jm-sol-similar-section">
+          <button
+            type="button"
+            className="jm-sol-similar-trigger"
+            onClick={() => void handleLoadSimilarPyqs()}
+            disabled={similarLoading}
+          >
+            <span>
+              {similarLoading
+                ? 'Finding Similar PYQs…'
+                : similarPyqs
+                  ? 'Hide Similar PYQs'
+                  : 'Find Similar PYQs (Vector Search)'}
+            </span>
+            <span aria-hidden="true">{similarPyqs ? '▴' : '▾'}</span>
+          </button>
+
+          {similarPyqs && (
+            <div className="jm-sol-similar-list">
+              {similarPyqs.length === 0 ? (
+                <p className="jm-hub-muted-copy">No similar PYQs found for this question.</p>
+              ) : (
+                similarPyqs.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className="ai-related-item"
+                    onClick={() => setActiveSimilarPyq(item)}
+                  >
+                    <div className="ai-related-meta">
+                      <span>
+                        {item.subject} • {formatChapterTitle(item.chapter)}
+                      </span>
+                      <span>
+                        {item.year ?? 'PYQ'} · {Math.round(item.score * 100)}% match
+                      </span>
+                    </div>
+                    <MathText text={item.content_latex} className="ai-related-snippet" />
+                  </button>
+                ))
+              )}
+            </div>
+          )}
+        </div>
       </main>
 
       {/* Sticky Bottom Stack: Video Solution Popup + 3-Button Footer */}
@@ -558,6 +728,52 @@ export const JeeQuestionSolverView: React.FC<JeeQuestionSolverViewProps> = ({
                 </div>
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* Similar PYQ Interactive Quick-Solve Modal */}
+      {activeSimilarPyq && (
+        <div
+          className="jm-sol-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Similar PYQ Practice"
+          onClick={() => setActiveSimilarPyq(null)}
+        >
+          <div className="jm-sol-similar-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="jm-sol-modal-head">
+              <div>
+                <div className="jm-sol-modal-title">Similar JEE Main PYQ</div>
+                <div className="jm-sol-modal-sub">
+                  {activeSimilarPyq.subject} • {formatChapterTitle(activeSimilarPyq.chapter)}
+                </div>
+              </div>
+              <button
+                type="button"
+                className="jm-hub-back-circle"
+                onClick={() => setActiveSimilarPyq(null)}
+                aria-label="Close similar question"
+              >
+                ✕
+              </button>
+            </div>
+
+            <PyqSolverCard
+              question={activeSimilarPyq}
+              displayIndex={1}
+              attempt={allAttempts[activeSimilarPyq.id]}
+              checkResult={allCheckResults[activeSimilarPyq.id]}
+              inDoubt={doubtIds.has(activeSimilarPyq.id)}
+              selectedMcqValue={allSelectedMcq[activeSimilarPyq.id]}
+              numInputValue={allNumInputs[activeSimilarPyq.id] || ''}
+              selectedTag={allSelectedTags[activeSimilarPyq.id] || 'Concept Gap'}
+              onSelectMcq={onSelectMcq}
+              onChangeNumInput={onChangeNumInput}
+              onSelectTag={onSelectTag}
+              onSubmit={onCheckAnswer}
+              onAddDoubt={onAddDoubt}
+            />
           </div>
         </div>
       )}

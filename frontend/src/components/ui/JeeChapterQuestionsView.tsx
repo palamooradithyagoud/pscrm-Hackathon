@@ -198,6 +198,12 @@ export const JeeChapterQuestionsView: React.FC<JeeChapterQuestionsViewProps> = (
         onCheckAnswer={onSubmitAnswer}
         onRetry={onRetryQuestion}
         onAddDoubt={onAddDoubt}
+        allAttempts={attempts}
+        allCheckResults={checkResults}
+        doubtIds={doubtIds}
+        allSelectedMcq={selectedMcq}
+        allNumInputs={numInputs}
+        allSelectedTags={selectedTags}
       />
     );
   }
