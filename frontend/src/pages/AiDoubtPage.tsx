@@ -124,7 +124,6 @@ export const AiDoubtPage: React.FC<AiDoubtPageProps> = ({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [messages, setMessages] = useState<AiMessageItem[]>([]);
-  const [expandedNoteId, setExpandedNoteId] = useState<string | null>(null);
 
   const [activePyq, setActivePyq] = useState<SimilarPyqItem | null>(null);
   const [selectedMcq, setSelectedMcq] = useState<Record<string, string>>({});
@@ -297,6 +296,21 @@ export const AiDoubtPage: React.FC<AiDoubtPageProps> = ({
               ),
             );
             scrollToBottom(false);
+          },
+          onVisualReady: (update) => {
+            setMessages((prev) =>
+              prev.map((m) => {
+                if (m.id !== botId || !m.mentorBlocks) return m;
+                return {
+                  ...m,
+                  mentorBlocks: m.mentorBlocks.map((blk) =>
+                    blk.type === 'visual' && blk.visual_id === update.visual_id
+                      ? update.visual
+                      : blk,
+                  ),
+                };
+              }),
+            );
           },
           onDone: (_modelUsed, answerMarkdown) => {
             if (answerMarkdown) {
@@ -532,42 +546,6 @@ export const AiDoubtPage: React.FC<AiDoubtPageProps> = ({
                                 <MathText text={pyq.content_latex} className="ai-related-snippet" />
                               </button>
                             ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {!msg.streaming && msg.relatedNotes && msg.relatedNotes.length > 0 && (
-                        <div className="ai-related-wrap">
-                          <div className="ai-related-label">Narayana MLM Study References</div>
-                          <div className="ai-related-list">
-                            {msg.relatedNotes.map((note) => {
-                              const noteKey = `${msg.id}-${note.id}`;
-                              const isExpanded = expandedNoteId === noteKey;
-                              const pageLabel =
-                                note.page_start === note.page_end
-                                  ? `p. ${note.page_start}`
-                                  : `pp. ${note.page_start}-${note.page_end}`;
-                              return (
-                                <button
-                                  key={note.id}
-                                  type="button"
-                                  className="ai-related-item"
-                                  onClick={() => setExpandedNoteId(isExpanded ? null : noteKey)}
-                                >
-                                  <div className="ai-related-meta">
-                                    <span>
-                                      {note.subject} • {note.file_name || note.booklet}
-                                    </span>
-                                    <span>{pageLabel}</span>
-                                  </div>
-                                  <div
-                                    className={isExpanded ? 'ai-note-full' : 'ai-related-snippet'}
-                                  >
-                                    {note.content}
-                                  </div>
-                                </button>
-                              );
-                            })}
                           </div>
                         </div>
                       )}

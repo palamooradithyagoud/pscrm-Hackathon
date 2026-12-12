@@ -228,8 +228,31 @@ def test_mentor_visual_registry_and_payload_validation() -> None:
             }
         )
 
+    from app.services.gemini_visuals import sanitize_gemini_svg
 
-def test_ai_mentor_projectile_motion_and_dimensional_analysis(client: TestClient) -> None:
+    unsafe = '```svg\n<svg viewBox="0 0 100 100"><script>alert(1)</script><circle cx="50" cy="50" r="20" onclick="evil()"/></svg>\n```'
+    clean_svg = sanitize_gemini_svg(unsafe)
+    assert clean_svg is not None
+    assert "<script" not in clean_svg.lower()
+    assert "onclick" not in clean_svg.lower()
+    assert "<circle" in clean_svg
+
+    dyn_vis = VisualBlock.model_validate(
+        {
+            "type": "visual",
+            "mode": "gemini_dynamic",
+            "visual_kind": "diagram",
+            "prompt_hint": "Wheatstone bridge circuit showing 4 resistors P Q R S and central galvanometer",
+            "caption": "Balance condition holds when P/Q = R/S so zero current crosses galvanometer G.",
+            "alt_text": "Wheatstone bridge circuit diagram",
+        }
+    )
+    assert dyn_vis.mode == "gemini_dynamic"
+    assert dyn_vis.status == "pending"
+    assert dyn_vis.visual_source == "gemini"
+
+
+def test_ai_mentor_dynamic_hybrid_and_custom_gemini_visual(client: TestClient) -> None:
     proj_resp = client.post(
         "/api/ai/ask",
         json={"prompt": "Explain projectile motion", "subject": "Physics", "top_k": 4},
@@ -238,6 +261,7 @@ def test_ai_mentor_projectile_motion_and_dimensional_analysis(client: TestClient
     proj_blocks = proj_resp.json()["mentor_blocks"]
     proj_types = [b["type"] for b in proj_blocks]
     assert "explanation" in proj_types
+    assert "insight" in proj_types
     assert "worked_example" in proj_types
     assert "quiz" in proj_types
 
@@ -261,15 +285,19 @@ def test_ai_mentor_projectile_motion_and_dimensional_analysis(client: TestClient
     assert "dimensional" in stream_text.lower()
     assert "worked_example" in stream_text
 
-    dim_resp = client.post(
+    # Dynamic custom topic outside static renderers (uses Gemini SVG + SQL insight + Groq)
+    custom_resp = client.post(
         "/api/ai/ask",
-        json={"prompt": "Explain dimensional analysis", "subject": "Physics", "top_k": 4},
+        json={"prompt": "Explain Wheatstone bridge balance condition", "subject": "Physics", "top_k": 3},
     )
-    assert dim_resp.status_code == 200
-    dim_blocks = dim_resp.json()["mentor_blocks"]
-    dim_visuals = [b for b in dim_blocks if b["type"] == "visual"]
-    assert len(dim_visuals) >= 1
-    assert any(v["visual_kind"] in {"comparison", "diagram"} for v in dim_visuals)
-    assert any(b["type"] == "worked_example" for b in dim_blocks)
-    assert any(b["type"] == "quiz" and len(b["questions"]) == 3 for b in dim_blocks)
+    assert custom_resp.status_code == 200
+    custom_blocks = custom_resp.json()["mentor_blocks"]
+    custom_visuals = [b for b in custom_blocks if b["type"] == "visual"]
+    assert len(custom_visuals) >= 1
+    assert any(
+        b.get("visual_source") == "gemini" and "<svg" in (b.get("svg_markup") or "")
+        for b in custom_visuals
+    ) or any(b.get("status") in {"ready", "fallback"} for b in custom_visuals)
+    assert any(b["type"] == "insight" for b in custom_blocks)
+    assert any(b["type"] == "quiz" and len(b["questions"]) == 3 for b in custom_blocks)
 

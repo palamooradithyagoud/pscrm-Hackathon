@@ -184,10 +184,15 @@ RENDERER_PARAM_MODELS: dict[str, tuple[Literal["diagram", "animation", "comparis
 
 
 def validate_and_resolve_visual(raw_block: dict[str, Any]) -> dict[str, Any]:
-    """Validate a visual block against the curated asset registry or parametric renderers."""
+    """Validate a visual block against curated assets, deterministic renderers, or dynamic Gemini visuals."""
     mode = str(raw_block.get("mode") or "").strip().lower()
     caption = str(raw_block.get("caption") or "").strip()
     alt_text = str(raw_block.get("alt_text") or "").strip()
+    visual_id = str(raw_block.get("visual_id") or "").strip() or None
+    prompt_hint = str(raw_block.get("prompt_hint") or "").strip() or None
+    svg_markup = raw_block.get("svg_markup") if isinstance(raw_block.get("svg_markup"), str) else None
+    raw_status = raw_block.get("status")
+    raw_source = raw_block.get("visual_source")
 
     if mode == "asset":
         asset_id = str(raw_block.get("asset_id") or "").strip()
@@ -196,6 +201,7 @@ def validate_and_resolve_visual(raw_block: dict[str, Any]) -> dict[str, Any]:
             raise ValueError(f"Unknown curated asset_id: {asset_id!r}")
         return {
             "type": "visual",
+            "visual_id": visual_id,
             "mode": "asset",
             "visual_kind": asset.visual_kind,
             "asset_id": asset.asset_id,
@@ -205,6 +211,10 @@ def validate_and_resolve_visual(raw_block: dict[str, Any]) -> dict[str, Any]:
             "alt_text": alt_text or asset.alt_text,
             "asset_url": asset.asset_url,
             "static_asset_url": asset.static_asset_url,
+            "prompt_hint": prompt_hint,
+            "svg_markup": svg_markup,
+            "status": raw_status if raw_status in {"pending", "ready", "fallback"} else "ready",
+            "visual_source": raw_source if raw_source in {"asset", "renderer", "gemini"} else "asset",
         }
 
     if mode == "renderer":
@@ -221,6 +231,7 @@ def validate_and_resolve_visual(raw_block: dict[str, Any]) -> dict[str, Any]:
             alt_text = caption
         return {
             "type": "visual",
+            "visual_id": visual_id,
             "mode": "renderer",
             "visual_kind": str(raw_block.get("visual_kind") or kind),
             "asset_id": None,
@@ -230,24 +241,60 @@ def validate_and_resolve_visual(raw_block: dict[str, Any]) -> dict[str, Any]:
             "alt_text": alt_text,
             "asset_url": None,
             "static_asset_url": None,
+            "prompt_hint": prompt_hint,
+            "svg_markup": svg_markup,
+            "status": raw_status if raw_status in {"pending", "ready", "fallback"} else "ready",
+            "visual_source": raw_source if raw_source in {"asset", "renderer", "gemini"} else "renderer",
+        }
+
+    if mode == "gemini_dynamic":
+        if not caption:
+            raise ValueError("Dynamic visual block requires a non-empty caption.")
+        if not alt_text:
+            alt_text = caption
+        v_kind = str(raw_block.get("visual_kind") or "diagram").strip().lower()
+        if v_kind not in {"diagram", "animation", "comparison"}:
+            v_kind = "diagram"
+        return {
+            "type": "visual",
+            "visual_id": visual_id,
+            "mode": "gemini_dynamic",
+            "visual_kind": v_kind,
+            "asset_id": None,
+            "renderer": None,
+            "params": {},
+            "caption": caption,
+            "alt_text": alt_text,
+            "asset_url": None,
+            "static_asset_url": None,
+            "prompt_hint": prompt_hint or alt_text,
+            "svg_markup": svg_markup,
+            "status": raw_status if raw_status in {"pending", "ready", "fallback"} else ("ready" if svg_markup else "pending"),
+            "visual_source": "gemini",
         }
 
     raise ValueError(f"Invalid visual mode: {mode!r}")
 
 
 def format_registry_prompt_catalog() -> str:
-    """Compact summary of available curated asset IDs and parametric renderers for the LLM prompt."""
+    """Compact summary of curated assets, deterministic renderers, and Gemini dynamic visuals."""
     asset_lines = [
-        f"- asset_id=\"{a.asset_id}\" ({a.visual_kind}, {a.subject}): {a.description}"
+        f"- mode=\"asset\", asset_id=\"{a.asset_id}\" ({a.visual_kind}, {a.subject}): {a.description}"
         for a in CURATED_MEDIA_REGISTRY.values()
     ]
     renderer_lines = [
-        '- renderer="projectile_trajectory" (diagram): params={angle_deg: 5..85, speed_mps: 5..80, gravity: 9.8}',
-        '- renderer="projectile_motion_anim" (animation): params={angle_deg: 5..85, speed_mps: 5..80, gravity: 9.8} — animates horizontal + vertical motion together',
-        '- renderer="dimensional_comparison" (comparison): params={left_title, right_title, rows:[{quantity, formula, dimension}], equation_check}',
-        '- renderer="orbital_diagram" (diagram): params={orbitals:["s","px","py","pz","dxy","dx2-y2","dz2"], highlight}',
-        '- renderer="fbd_diagram" (diagram): params={angle_deg: 5..75, mu: 0..1.5, show_components: true}',
-        '- renderer="function_graph_anim" (animation): params={preset:"parabola_shift"|"sine_phase"|"exp_decay"|"king_symmetry"|"tangent_slope", param_a, param_b, x_label, y_label}',
-        '- renderer="shm_phasor_anim" (animation): params={amplitude: 0.5..5, omega: 0.5..8, phase_deg: 0..360}',
+        '- mode="renderer", renderer="projectile_trajectory" (diagram): params={angle_deg: 5..85, speed_mps: 5..80, gravity: 9.8}',
+        '- mode="renderer", renderer="projectile_motion_anim" (animation): params={angle_deg: 5..85, speed_mps: 5..80, gravity: 9.8} — animates horizontal + vertical motion together',
+        '- mode="renderer", renderer="dimensional_comparison" (comparison): params={left_title, right_title, rows:[{quantity, formula, dimension}], equation_check}',
+        '- mode="renderer", renderer="orbital_diagram" (diagram): params={orbitals:["s","px","py","pz","dxy","dx2-y2","dz2"], highlight}',
+        '- mode="renderer", renderer="fbd_diagram" (diagram): params={angle_deg: 5..75, mu: 0..1.5, show_components: true}',
+        '- mode="renderer", renderer="function_graph_anim" (animation): params={preset:"parabola_shift"|"sine_phase"|"exp_decay"|"king_symmetry"|"tangent_slope", param_a, param_b, x_label, y_label}',
+        '- mode="renderer", renderer="shm_phasor_anim" (animation): params={amplitude: 0.5..5, omega: 0.5..8, phase_deg: 0..360}',
+        '- mode="gemini_dynamic", visual_kind="diagram"|"comparison"|"animation": use whenever NO curated asset or deterministic renderer above directly matches the topic (e.g., Optics ray diagrams, Wheatstone bridge, Carnot PV cycle, Organic reaction mechanisms, Torque wrench, Rotational wheel, Thermodynamics, Vectors); provide prompt_hint describing what to draw or animate.',
     ]
-    return "Curated Media Assets (mode='asset'):\n" + "\n".join(asset_lines) + "\n\nReusable Parametric Renderers (mode='renderer'):\n" + "\n".join(renderer_lines)
+    return (
+        "Curated Media Assets:\n"
+        + "\n".join(asset_lines)
+        + "\n\nParametric & Dynamic Gemini Visuals:\n"
+        + "\n".join(renderer_lines)
+    )

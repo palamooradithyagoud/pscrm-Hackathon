@@ -68,7 +68,8 @@ export interface MentorEquationBlock {
 
 export interface MentorVisualBlock {
   type: 'visual';
-  mode: 'asset' | 'renderer';
+  visual_id?: string | null;
+  mode: 'asset' | 'renderer' | 'gemini_dynamic';
   visual_kind: 'diagram' | 'animation' | 'comparison';
   asset_id?: string | null;
   renderer?: string | null;
@@ -77,6 +78,18 @@ export interface MentorVisualBlock {
   alt_text: string;
   asset_url?: string | null;
   static_asset_url?: string | null;
+  prompt_hint?: string | null;
+  svg_markup?: string | null;
+  status?: 'pending' | 'ready' | 'fallback';
+  visual_source?: 'asset' | 'renderer' | 'gemini';
+}
+
+export interface MentorInsightBlock {
+  type: 'insight';
+  title: string;
+  jee_weightage: string;
+  common_trap: string;
+  key_takeaways: string[];
 }
 
 export interface MentorWorkedExampleBlock {
@@ -106,6 +119,7 @@ export type MentorBlock =
   | MentorExplanationBlock
   | MentorEquationBlock
   | MentorVisualBlock
+  | MentorInsightBlock
   | MentorWorkedExampleBlock
   | MentorQuizBlock;
 
@@ -216,6 +230,7 @@ export interface AskDoubtStreamCallbacks {
   onSources?: (sources: { relatedPyqs: SimilarPyqItem[]; relatedNotes: StudyNoteItem[] }) => void;
   onLine?: (line: string) => void;
   onMentorBlock?: (block: MentorBlock) => void;
+  onVisualReady?: (update: { visual_id: string; visual: MentorVisualBlock }) => void;
   onDone?: (modelUsed: string, answerMarkdown?: string) => void;
 }
 
@@ -278,6 +293,13 @@ export async function askAiDoubtStream(
     } else if (eventName === 'mentor_block') {
       if (payload.block && typeof payload.block === 'object') {
         callbacks.onMentorBlock?.(payload.block as MentorBlock);
+      }
+    } else if (eventName === 'visual_ready') {
+      if (payload.visual && typeof payload.visual === 'object') {
+        callbacks.onVisualReady?.({
+          visual_id: String(payload.visual_id ?? ''),
+          visual: payload.visual as MentorVisualBlock,
+        });
       }
     } else if (eventName === 'done') {
       callbacks.onDone?.(

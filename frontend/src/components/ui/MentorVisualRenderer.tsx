@@ -3,7 +3,8 @@ import { MathText } from './MathText';
 
 export interface MentorVisualBlockData {
   type: 'visual';
-  mode: 'asset' | 'renderer';
+  visual_id?: string | null;
+  mode: 'asset' | 'renderer' | 'gemini_dynamic';
   visual_kind: 'diagram' | 'animation' | 'comparison';
   asset_id?: string | null;
   renderer?: string | null;
@@ -12,6 +13,10 @@ export interface MentorVisualBlockData {
   alt_text: string;
   asset_url?: string | null;
   static_asset_url?: string | null;
+  prompt_hint?: string | null;
+  svg_markup?: string | null;
+  status?: 'pending' | 'ready' | 'fallback';
+  visual_source?: 'asset' | 'renderer' | 'gemini';
 }
 
 function usePrefersReducedMotion(): boolean {
@@ -554,6 +559,12 @@ export function MentorVisualRenderer({ block }: { block: MentorVisualBlockData }
   const [isPlaying, setIsPlaying] = useState<boolean>(() => !reducedMotion);
   const [isStaticFrame, setIsStaticFrame] = useState<boolean>(() => reducedMotion);
   const [replayKey, setReplayKey] = useState(0);
+  const [imgFailed, setImgFailed] = useState(false);
+  const svgContainerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [block.asset_url, block.svg_markup, block.visual_id]);
 
   useEffect(() => {
     if (reducedMotion) {
@@ -563,6 +574,30 @@ export function MentorVisualRenderer({ block }: { block: MentorVisualBlockData }
   }, [reducedMotion]);
 
   const phase = useAnimationClock(isAnimation && isPlaying, isStaticFrame, 4.2, replayKey);
+
+  useEffect(() => {
+    const host = svgContainerRef.current;
+    if (!host || !block.svg_markup) return;
+    const svgEl = host.querySelector('svg') as (SVGSVGElement & {
+      pauseAnimations?: () => void;
+      unpauseAnimations?: () => void;
+      setCurrentTime?: (sec: number) => void;
+    }) | null;
+    if (!svgEl) return;
+    try {
+      if (isStaticFrame) {
+        svgEl.pauseAnimations?.();
+        svgEl.setCurrentTime?.(1.4);
+      } else if (!isPlaying) {
+        svgEl.pauseAnimations?.();
+      } else {
+        if (replayKey > 0) svgEl.setCurrentTime?.(0);
+        svgEl.unpauseAnimations?.();
+      }
+    } catch {
+      // ignore if SMIL control is unsupported in non-browser environment
+    }
+  }, [block.svg_markup, isAnimation, isPlaying, isStaticFrame, replayKey]);
 
   const handleTogglePlay = () => {
     if (isStaticFrame) {
@@ -592,6 +627,35 @@ export function MentorVisualRenderer({ block }: { block: MentorVisualBlockData }
   };
 
   const renderVisualContent = () => {
+    if (block.mode === 'gemini_dynamic' && block.status === 'pending' && !block.svg_markup) {
+      return (
+        <div className="mv-visual-pending">
+          <span>Generating dynamic visual…</span>
+        </div>
+      );
+    }
+
+    if (imgFailed || block.status === 'fallback') {
+      return (
+        <div className="mv-visual-fallback" role="note">
+          <div className="mv-fallback-badge">Static Schematic</div>
+          <div className="mv-fallback-body">{block.alt_text}</div>
+        </div>
+      );
+    }
+
+    if (block.svg_markup && !(isAnimation && isStaticFrame && block.mode === 'asset' && block.static_asset_url)) {
+      return (
+        <div
+          ref={svgContainerRef}
+          className={`mv-gemini-svg-host ${!isPlaying || isStaticFrame ? 'is-paused' : ''}`}
+          role="img"
+          aria-label={block.alt_text}
+          dangerouslySetInnerHTML={{ __html: block.svg_markup }}
+        />
+      );
+    }
+
     if (block.mode === 'asset') {
       const baseSrc =
         isAnimation && (isStaticFrame || !isPlaying)
@@ -603,7 +667,13 @@ export function MentorVisualRenderer({ block }: { block: MentorVisualBlockData }
           : baseSrc;
 
       return src ? (
-        <img src={src} alt={block.alt_text} className="mv-visual-img" loading="lazy" />
+        <img
+          src={src}
+          alt={block.alt_text}
+          className="mv-visual-img"
+          loading="lazy"
+          onError={() => setImgFailed(true)}
+        />
       ) : null;
     }
 

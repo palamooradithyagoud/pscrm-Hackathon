@@ -177,20 +177,6 @@ export function MentorBlocksView({ blocks }: { blocks: MentorBlock[] }) {
               </div>
               <h4 className="mv-title">{block.title}</h4>
               <MathText text={block.content} className="mv-prose" />
-              {block.citations.length > 0 && (
-                <div className="mv-citations">
-                  <div className="mv-citations-label">Retrieved PDF Sources</div>
-                  {block.citations.map((cit, cIdx) => (
-                    <div key={`cit-${cIdx}`} className="mv-citation-row">
-                      <span className="mv-citation-file">{cit.file_name}</span>
-                      <span className="mv-citation-page">{cit.page_label}</span>
-                      <div>
-                        <MathText text={cit.coverage_note} />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
             </section>
           );
         }
@@ -225,7 +211,33 @@ export function MentorBlocksView({ blocks }: { blocks: MentorBlock[] }) {
         }
 
         if (block.type === 'visual') {
-          return <MentorVisualRenderer key={`vis-${idx}`} block={block} />;
+          return <MentorVisualRenderer key={block.visual_id || `vis-${idx}`} block={block} />;
+        }
+
+        if (block.type === 'insight') {
+          return (
+            <section key={`ins-${idx}`} className="mv-block">
+              <div className="mv-block-header">
+                <span className="mv-badge mv-badge-accent">JEE Pattern & Strategy</span>
+              </div>
+              <h4 className="mv-title">{block.title}</h4>
+              <div className="mv-insight-weightage">
+                <MathText text={block.jee_weightage} />
+              </div>
+              <div className="mv-insight-trap">
+                <strong>Common trap:</strong> <MathText text={block.common_trap} />
+              </div>
+              {block.key_takeaways.length > 0 && (
+                <ul className="mv-insight-list">
+                  {block.key_takeaways.map((item, tIdx) => (
+                    <li key={`tk-${tIdx}`}>
+                      <MathText text={item} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          );
         }
 
         if (block.type === 'worked_example') {

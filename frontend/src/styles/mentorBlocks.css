@@ -528,3 +528,71 @@
     font-size: 13px;
   }
 }
+
+.mv-insight-weightage {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #18181b;
+  margin-bottom: 6px;
+}
+
+.mv-insight-trap {
+  padding: 5px 0 5px 10px;
+  border-left: 2px solid #e6007e;
+  font-size: 12.5px;
+  line-height: 1.48;
+  color: #831843;
+  margin-bottom: 6px;
+}
+
+.mv-insight-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #27272a;
+}
+
+.mv-visual-pending {
+  min-height: 130px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #52525b;
+  background: #fafafa;
+}
+
+.mv-visual-fallback {
+  padding: 10px 12px;
+  background: #fafafa;
+  border-left: 3px solid #cbd5e1;
+}
+
+.mv-fallback-badge {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #64748b;
+  margin-bottom: 3px;
+}
+
+.mv-fallback-body {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #334155;
+}
+
+.mv-gemini-svg-host {
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.mv-gemini-svg-host.is-paused * {
+  animation-play-state: paused !important;
+}

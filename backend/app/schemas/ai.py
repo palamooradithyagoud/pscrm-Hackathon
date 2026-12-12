@@ -123,7 +123,8 @@ class EquationBlock(BaseModel):
 
 class VisualBlock(BaseModel):
     type: Literal["visual"] = "visual"
-    mode: Literal["asset", "renderer"]
+    visual_id: str | None = None
+    mode: Literal["asset", "renderer", "gemini_dynamic"]
     visual_kind: Literal["diagram", "animation", "comparison"]
     asset_id: str | None = None
     renderer: str | None = None
@@ -132,6 +133,10 @@ class VisualBlock(BaseModel):
     alt_text: str = Field(..., min_length=5, max_length=400)
     asset_url: str | None = None
     static_asset_url: str | None = None
+    prompt_hint: str | None = None
+    svg_markup: str | None = None
+    status: Literal["pending", "ready", "fallback"] = "ready"
+    visual_source: Literal["asset", "renderer", "gemini"] = "renderer"
 
     @model_validator(mode="before")
     @classmethod
@@ -145,10 +150,18 @@ class VisualBlock(BaseModel):
         if self.mode == "asset":
             if not self.asset_id or self.asset_id not in CURATED_MEDIA_REGISTRY:
                 raise ValueError(f"Unverified asset_id: {self.asset_id!r}")
-        else:
+        elif self.mode == "renderer":
             if not self.renderer or self.renderer not in RENDERER_PARAM_MODELS:
                 raise ValueError(f"Unverified renderer: {self.renderer!r}")
         return self
+
+
+class InsightBlock(BaseModel):
+    type: Literal["insight"] = "insight"
+    title: str = Field(default="JEE Main Pattern & Strategy", min_length=2, max_length=140)
+    jee_weightage: str = Field(..., min_length=4, max_length=400)
+    common_trap: str = Field(..., min_length=4, max_length=400)
+    key_takeaways: list[str] = Field(default_factory=list, max_length=5)
 
 
 class WorkedExampleBlock(BaseModel):
@@ -189,6 +202,7 @@ MentorBlock = Annotated[
         ExplanationBlock,
         EquationBlock,
         VisualBlock,
+        InsightBlock,
         WorkedExampleBlock,
         QuizBlock,
     ],

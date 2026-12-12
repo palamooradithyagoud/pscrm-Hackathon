@@ -37,6 +37,8 @@ class Settings(BaseSettings):
     UPSTASH_VECTOR_REST_TOKEN: str = ""
     GROQ_API_KEY: str = ""
     GROQ_MODEL: str = "openai/gpt-oss-120b"
+    GEMINI_API_KEY: str = ""
+    GEMINI_VISUAL_MODEL: str = "gemini-3.5-flash-lite"
 
     @property
     def async_database_url(self) -> str:

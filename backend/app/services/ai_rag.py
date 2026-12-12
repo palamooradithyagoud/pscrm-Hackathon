@@ -22,6 +22,7 @@ from app.schemas.ai import (
     StudyNoteItem,
     VisualBlock,
 )
+from app.services.gemini_visuals import generate_cached_gemini_svg
 from app.services.mentor_media import format_registry_prompt_catalog
 from app.services.pdf_rag import NARAYANA_NAMESPACE
 
@@ -208,12 +209,12 @@ def sanitize_question_text(raw: str | None) -> str | None:
 def _infer_subject_from_prompt(prompt: str) -> str | None:
     low = (prompt or "").lower()
     if re.search(
-        r"\b(chem\w*|organic|inorganic|electrochem\w*|kinetics|orbital|galvanic|kmno4|pyrolusite|hybridization|equilibrium)\b",
+        r"\b(chem\w*|organic|inorganic|electrochem\w*|kinetics|orbital|galvanic|kmno4|pyrolusite|hybridization|equilibrium|sn1|sn2|alcohol|aldehyde)\b",
         low,
     ):
         return "Chemistry"
     if re.search(
-        r"\b(phys\w*|mechanics|optics|electrostat\w*|magnet\w*|projectile|kinematics|newton|dimensional|shm|phasor|wave|photoelectric|incline|friction|torque|gravity)\b",
+        r"\b(phys\w*|mechanics|optics|lens|mirror|electrostat\w*|magnet\w*|projectile|kinematics|newton|dimensional|shm|phasor|wave|photoelectric|incline|friction|torque|gravity|carnot|thermo\w*|wheatstone|circuit|rotational|angular|inertia)\b",
         low,
     ):
         return "Physics"
@@ -883,6 +884,21 @@ async def answer_doubt_with_rag(
             preferred_model=preferred_model,
             reasoning_effort=reasoning_effort,
         )
+        # Resolve any gemini_dynamic visuals in parallel before returning synchronous JSON
+        resolved_blocks = list(payload.blocks)
+        dyn_indices = [
+            i
+            for i, b in enumerate(resolved_blocks)
+            if b.type == "visual" and b.mode == "gemini_dynamic" and not b.svg_markup
+        ]
+        if dyn_indices:
+            resolved_vis = await asyncio.gather(
+                *[_resolve_single_dynamic_visual(prompt, resolved_blocks[i]) for i in dyn_indices]
+            )
+            for idx, v in zip(dyn_indices, resolved_vis):
+                resolved_blocks[idx] = v
+            payload = payload.model_copy(update={"blocks": resolved_blocks})
+
         return {
             "answer_markdown": _mentor_payload_to_markdown(payload),
             "model_used": model_used,
@@ -946,6 +962,8 @@ def _mentor_payload_to_markdown(payload: MentorResponsePayload) -> str:
             parts.append(f"{block.title}\n{block.content}")
         elif block.type == "equation":
             parts.append(f"{block.label}: $${block.latex.strip('$')}$$")
+        elif block.type == "insight":
+            parts.append(f"{block.title}: {block.jee_weightage} | Trap: {block.common_trap}")
         elif block.type == "visual":
             parts.append(f"[{block.visual_kind.upper()}] {block.caption}")
         elif block.type == "worked_example":
@@ -953,6 +971,86 @@ def _mentor_payload_to_markdown(payload: MentorResponsePayload) -> str:
         elif block.type == "quiz":
             parts.append(f"{block.title} ({len(block.questions)} MCQs)")
     return "\n\n".join(parts)
+
+
+async def _fetch_topic_weightage_insight(
+    db: AsyncSession,
+    related_pyqs: list[SimilarPyqItem],
+    inferred_subject: str | None,
+) -> str:
+    """Fetch verified JEE Main question distribution for matched chapters from Supabase SQL."""
+    chapters = list(dict.fromkeys((p.subject, p.chapter) for p in related_pyqs if p.subject and p.chapter))[:3]
+    if not chapters and not inferred_subject:
+        return "No chapter match in verified SQL bank yet."
+
+    try:
+        if chapters:
+            chap_names = [c[1] for c in chapters]
+            sql = text(
+                """
+                SELECT subject, chapter, year, COUNT(*)::int AS cnt
+                FROM questions
+                WHERE is_verified = TRUE
+                  AND year IS NOT NULL
+                  AND chapter = ANY(:chaps)
+                GROUP BY subject, chapter, year
+                ORDER BY subject, chapter, year
+                """
+            )
+            rows = (await db.execute(sql, {"chaps": chap_names})).mappings().all()
+        else:
+            sql = text(
+                """
+                SELECT subject, chapter, year, COUNT(*)::int AS cnt
+                FROM questions
+                WHERE is_verified = TRUE
+                  AND year >= 2024
+                  AND subject = :subj
+                GROUP BY subject, chapter, year
+                ORDER BY cnt DESC
+                LIMIT 12
+                """
+            )
+            rows = (await db.execute(sql, {"subj": inferred_subject})).mappings().all()
+    except Exception:
+        return "Verified SQL weightage lookup unavailable."
+
+    if not rows:
+        return "No historical JEE Main question counts found for this narrow subtopic."
+
+    by_chap: dict[str, dict[int, int]] = {}
+    for r in rows:
+        lbl = f"{r['subject']} > {r['chapter']}"
+        by_chap.setdefault(lbl, {})[int(r["year"])] = int(r["cnt"])
+
+    lines: list[str] = []
+    for lbl, yr_map in list(by_chap.items())[:4]:
+        total = sum(yr_map.values())
+        breakdown = ", ".join(f"{y}: {yr_map[y]} Qs" for y in sorted(yr_map))
+        lines.append(f"- {lbl}: {total} verified JEE Main Qs ({breakdown})")
+    return "\n".join(lines)
+
+
+async def _resolve_single_dynamic_visual(prompt: str, vis: VisualBlock) -> VisualBlock:
+    if vis.mode != "gemini_dynamic" or vis.svg_markup:
+        return vis
+    svg = await generate_cached_gemini_svg(prompt, vis.model_dump())
+    if svg:
+        return vis.model_copy(update={"svg_markup": svg, "status": "ready", "visual_source": "gemini"})
+    return vis.model_copy(update={"status": "fallback"})
+
+
+def _assign_visual_ids(payload: MentorResponsePayload) -> MentorResponsePayload:
+    updated_blocks = []
+    v_idx = 0
+    for block in payload.blocks:
+        if block.type == "visual":
+            vid = block.visual_id or f"vis_{v_idx}"
+            v_idx += 1
+            updated_blocks.append(block.model_copy(update={"visual_id": vid}))
+        else:
+            updated_blocks.append(block)
+    return payload.model_copy(update={"blocks": updated_blocks})
 
 
 def _strip_json_fences(raw: str) -> str:
@@ -1085,30 +1183,29 @@ async def generate_mentor_blocks(
         semantic_search_notes(
             query=prompt,
             subject=inferred_subject,
-            top_k=min(4, top_k),
+            top_k=min(3, top_k),
             min_score=MIN_RAG_SCORE,
         ),
     )
+    weightage_context = await _fetch_topic_weightage_insight(db, related, inferred_subject)
 
     pyq_lines = [
-        f"[PYQ {idx}] ({item.subject} > {item.chapter} > {item.topic}, {item.year or 'PYQ'}): {item.content_latex[:320]}"
+        f"[PYQ {idx}] ({item.subject} > {item.chapter} > {item.topic}, {item.year or 'PYQ'}): {item.content_latex[:240]}"
         for idx, item in enumerate(related, start=1)
     ]
     pyq_context = "\n".join(pyq_lines) if pyq_lines else "No direct PYQ matched this query."
-    notes_context = _format_notes_context(related_notes, max_chars_per_note=520)
+    notes_context = _format_notes_context(related_notes, max_chars_per_note=360)
 
     registry_catalog = format_registry_prompt_catalog()
-    system_prompt = f"""You are Rankiee, RankUp's visual JEE Main tutor for Physics, Chemistry, and Mathematics.
+    system_prompt = f"""You are Rankiee, RankUp's dynamic visual JEE Main tutor combining retrieved Upstash Vector PYQs/study notes, live SQL exam analytics, and AI reasoning.
 Return STRICT VALID JSON matching this exact object shape:
 {{
   "blocks": [
     {{
       "type": "explanation",
       "title": "Short clear section heading",
-      "content": "Start the FIRST explanation block with 2-3 sentences of crystal-clear intuition, then step-by-step simple explanation using KaTeX math ($...$). If retrieved passages only cover part of the topic (or none were retrieved), explicitly state which part the retrieved material supports.",
-      "citations": [
-        {{"file_name": "exact retrieved PDF file_name", "page_label": "p.12", "coverage_note": "Which specific part of this topic the passage supports (or note partial coverage)"}}
-      ]
+      "content": "Start the FIRST explanation block with 2-3 sentences of crystal-clear intuition, then step-by-step simple explanation using KaTeX math ($...$). Blend retrieved facts with complete curriculum intuition cleanly.",
+      "citations": []
     }},
     {{
       "type": "equation",
@@ -1118,13 +1215,21 @@ Return STRICT VALID JSON matching this exact object shape:
     }},
     {{
       "type": "visual",
-      "mode": "renderer" | "asset",
+      "mode": "renderer" | "asset" | "gemini_dynamic",
       "visual_kind": "diagram" | "animation" | "comparison",
-      "asset_id": "only when mode=='asset', MUST be exact key from registry",
-      "renderer": "only when mode=='renderer', MUST be exact renderer name",
+      "asset_id": "ONLY when mode=='asset'",
+      "renderer": "ONLY when mode=='renderer'",
       "params": {{}},
+      "prompt_hint": "ONLY when mode=='gemini_dynamic': concise visual description for Gemini SVG synthesis",
       "caption": "Tell the student exactly what to look for in this visual",
-      "alt_text": "Accessible text description of what the visual depicts"
+      "alt_text": "Accessible text description"
+    }},
+    {{
+      "type": "insight",
+      "title": "JEE Main Pattern & Strategy",
+      "jee_weightage": "Summarize real JEE Main weightage from Verified SQL Stats below + why this chapter matters",
+      "common_trap": "One sharp trap/mistake JEE examiners use on this topic",
+      "key_takeaways": ["Actionable takeaway 1", "Actionable takeaway 2"]
     }},
     {{
       "type": "worked_example",
@@ -1143,7 +1248,7 @@ Return STRICT VALID JSON matching this exact object shape:
           "prompt": "Concept check question",
           "options": ["Option A", "Option B", "Option C", "Option D"],
           "correct_index": 0,
-          "explanation": "Short clear explanation of why this option is right and common pitfall"
+          "explanation": "Short clear explanation of why this option is right"
         }},
         {{"id": "q2", "category": "application", "prompt": "...", "options": ["...", "...", "...", "..."], "correct_index": 1, "explanation": "..."}},
         {{"id": "q3", "category": "common_mistake", "prompt": "...", "options": ["...", "...", "...", "..."], "correct_index": 2, "explanation": "..."}}
@@ -1152,21 +1257,21 @@ Return STRICT VALID JSON matching this exact object shape:
   ]
 }}
 
-STRICT PEDAGOGICAL & VISUAL RULES:
-1. Place each visual block RIGHT BESIDE the explanation or equation part it supports — do NOT lump all visuals together if two distinct visuals support different steps!
-2. Use a static diagram or comparison ("diagram" or "comparison") for setups, structures, free-body diagrams, or comparisons (e.g., for Dimensional Analysis use renderer="dimensional_comparison" or asset_id="dimensional_comparison_diagram", and do NOT force a motion animation where motion adds little value).
-3. Use motion/animation ("animation") when motion, rotation, oscillation, or change over time is essential (e.g., for Projectile Motion include BOTH: a labeled trajectory diagram ("projectile_trajectory" or asset_id="projectile_trajectory_diagram") AND an animation showing simultaneous horizontal x(t) and vertical y(t) motion together ("projectile_motion_anim" or asset_id="projectile_motion_gif")).
-4. Whenever using mode="asset", asset_id MUST come verbatim from the Curated Registry below. Whenever using mode="renderer", renderer MUST come verbatim from the Reusable Parametric Renderers below with valid params.
-5. In EquationBlock, define every symbol as it appears. Wrap inline math cleanly in $...$ in explanation/problem/quiz strings; keep EquationBlock.latex un-delimited (no $$ around latex field).
-6. For citations, ONLY cite exact file_name and page numbers present in the Retrieved Narayana MLM Passages. If no passage covers part of the topic (or zero passages match), set citations=[] and mention in the first explanation block what the retrieved material covers (or that general JEE curriculum foundations are used because retrieved excerpts did not directly cover that subtopic).
-7. End with a 3-question quiz block having EXACTLY 3 questions: one "concept", one "application", one "common_mistake", 4 distinct options each, integer correct_index 0..3.
+STRICT RULES:
+1. Place each visual block RIGHT BESIDE the explanation/equation part it supports.
+2. Visual choice:
+   - Reuse curated assets (mode="asset") or exact deterministic renderers (mode="renderer") first whenever they match cleanly (e.g., for Projectile Motion include BOTH "projectile_trajectory" diagram AND "projectile_motion_anim" simultaneous x+y animation; for Dimensional Analysis use "dimensional_comparison" static comparison).
+   - For ANY topic WITHOUT a matching curated asset or parametric renderer above (e.g. Wheatstone bridge, Carnot cycle, Lens formula, SN1/SN2, Rotational rolling/torque, Gauss law), use mode="gemini_dynamic" with visual_kind="diagram"|"comparison"|"animation" and a clear prompt_hint so Gemini API draws a custom interactive SVG!
+3. Always include ONE "insight" block grounded in the Verified JEE Main SQL Stats + examiner strategy, plus ONE "worked_example" where useful, plus ONE 3-question "quiz" ("concept", "application", "common_mistake").
+4. Define every symbol in EquationBlock. Wrap inline math cleanly in $...$ in explanation/insight/problem/quiz strings; keep EquationBlock.latex un-delimited (no $$). Set citations=[] cleanly.
 
-AVAILABLE VISUALS REGISTRY & RENDERERS:
+AVAILABLE VISUALS REGISTRY, DETERMINISTIC RENDERERS & GEMINI DYNAMIC MODE:
 {registry_catalog}
 """
 
     user_content = (
-        f"Retrieved Narayana MLM Booklets (file_name + pages):\n{notes_context}\n\n"
+        f"Verified JEE Main SQL Weightage Stats:\n{weightage_context}\n\n"
+        f"Retrieved Study Passages:\n{notes_context}\n\n"
         f"Retrieved JEE Main PYQs:\n{pyq_context}\n\n"
         f"Student Topic / Request:\n{prompt}"
     )
@@ -1185,7 +1290,7 @@ AVAILABLE VISUALS REGISTRY & RENDERERS:
     ordered.extend([settings.GROQ_MODEL, "openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b"])
     candidates = list(dict.fromkeys(ordered))
 
-    token_budget = 3400 if reasoning_effort == "high" else (2900 if reasoning_effort == "medium" else 2500)
+    token_budget = 3100 if reasoning_effort == "high" else (2700 if reasoning_effort == "medium" else 2400)
     last_exc: Exception | None = None
 
     for model_name in candidates:
@@ -1212,7 +1317,7 @@ AVAILABLE VISUALS REGISTRY & RENDERERS:
                 parsed = json.loads(raw_content)
                 validated = MentorResponsePayload.model_validate(parsed)
                 grounded = _sanitize_mentor_citations(validated, related_notes)
-                enriched = _ensure_topic_visuals(prompt, grounded)
+                enriched = _assign_visual_ids(_ensure_topic_visuals(prompt, grounded))
                 return enriched, model_name, related, related_notes
             except Exception as exc:
                 last_exc = exc
@@ -1278,9 +1383,26 @@ async def stream_doubt_with_rag(
                 "related_notes": [note.model_dump(mode="json") for note in related_notes],
             },
         )
+        pending_gemini: list[VisualBlock] = []
         for block in payload.blocks:
             yield _sse_frame("mentor_block", {"block": block.model_dump(mode="json")})
-            await asyncio.sleep(0.06)
+            if block.type == "visual" and block.mode == "gemini_dynamic" and not block.svg_markup:
+                pending_gemini.append(block)
+            await asyncio.sleep(0.05)
+
+        if pending_gemini:
+            for completed in asyncio.as_completed(
+                [_resolve_single_dynamic_visual(prompt, vis) for vis in pending_gemini]
+            ):
+                try:
+                    resolved = await completed
+                    yield _sse_frame(
+                        "visual_ready",
+                        {"visual_id": resolved.visual_id, "visual": resolved.model_dump(mode="json")},
+                    )
+                except Exception:
+                    continue
+
         yield _sse_frame(
             "done",
             {
