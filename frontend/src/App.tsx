@@ -18,6 +18,7 @@ import { FlashCardsPage } from './pages/FlashCardsPage';
 import { FriendMockPage } from './pages/FriendMockPage';
 import { GetStartedPage } from './pages/GetStartedPage';
 import { JeeMainPage } from './pages/JeeMainPage';
+import { LearnPage } from './pages/LearnPage';
 import { LoginPage } from './pages/LoginPage';
 import { MockTestPage } from './pages/MockTestPage';
 import { RoadmapsPage } from './pages/RoadmapsPage';
@@ -29,6 +30,7 @@ const JEE_MAIN_PATH = '/jee-main';
 const DOUBTS_PATH = '/doubts';
 const AI_PATH = '/ai';
 const FLASH_CARDS_PATH = '/flash-cards';
+const LEARN_PATH = '/learn';
 const MOCK_PATH = '/mock';
 const ROADMAPS_PATH = '/roadmaps';
 const DEFAULT_TITLE = 'RankUp — India’s First Personalized Practicing Platform';
@@ -83,6 +85,8 @@ export function App() {
       document.title = 'Rankiee — RankUp';
     } else if (path === FLASH_CARDS_PATH) {
       document.title = 'Flash Cards — RankUp';
+    } else if (path === LEARN_PATH) {
+      document.title = 'Learn — JEE Main Lessons — RankUp';
     } else if (path === MOCK_PATH) {
       document.title = 'Mock Tests — RankUp';
     } else if (path === ROADMAPS_PATH) {
@@ -154,6 +158,7 @@ export function App() {
         onOpenDoubts={() => navigateTo(DOUBTS_PATH)}
         onOpenAi={() => navigateTo(AI_PATH)}
         onOpenFlashCards={() => navigateTo(FLASH_CARDS_PATH)}
+        onOpenLearn={() => navigateTo(LEARN_PATH)}
         onOpenMock={() => navigateTo(MOCK_PATH)}
         onOpenRoadmaps={() => navigateTo(ROADMAPS_PATH)}
         onOpenFriendMock={() => navigateTo(FRIEND_MOCK_PATH)}
@@ -178,6 +183,10 @@ export function App() {
         onPracticeJee={() => navigateTo(JEE_MAIN_PATH)}
       />
     );
+  }
+
+  if (path === LEARN_PATH) {
+    return <LearnPage onBack={() => navigateTo(GET_STARTED_PATH)} />;
   }
 
   if (path === JEE_MAIN_PATH) {

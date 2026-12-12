@@ -19,6 +19,7 @@ import { MathText } from '../components/ui/MathText';
 import { MentorBlocksView } from '../components/ui/MentorBlocksView';
 import { PyqSolverCard } from '../components/ui/PyqSolverCard';
 import { formatChapterTitle } from '../utils/chapterDisplay';
+import { recordDailySolvedQuestions } from '../utils/dailyGoalProgress';
 import { playCorrectSound, playWrongSound, primeAudioFeedback } from '../utils/soundFeedback';
 import '../styles/jeeMainPractice.css';
 
@@ -380,6 +381,7 @@ export const AiDoubtPage: React.FC<AiDoubtPageProps> = ({
       playWrongSound();
     }
     setCheckResults((prev) => ({ ...prev, [q.id]: res }));
+    recordDailySolvedQuestions([q.id]);
   };
 
   const handleLocalAddDoubt = async (qId: string) => {

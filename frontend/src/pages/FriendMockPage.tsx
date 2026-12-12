@@ -15,6 +15,7 @@ import {
 } from '../api/friendMocksApi';
 import { addToDoubtQueue, FailureTag, getDoubtQuestionIds } from '../api/practiceApi';
 import { MathText } from '../components/ui/MathText';
+import { recordDailySolvedQuestions } from '../utils/dailyGoalProgress';
 import '../styles/friendMock.css';
 import '../styles/jeeMainPractice.css';
 
@@ -188,6 +189,10 @@ export const FriendMockPage: React.FC<FriendMockPageProps> = ({
         })),
       };
       const resData = await submitFriendMockRoom(activeRoom.room.id, payload);
+      const answeredIds = activeRoom.questions
+        .filter((q) => Boolean((answers[q.id] || '').trim()))
+        .map((q) => q.id);
+      recordDailySolvedQuestions(answeredIds);
       setResults(resData);
       const updated = await fetchFriendMockRoom(activeRoom.room.id);
       setActiveRoom(updated);

@@ -71,7 +71,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               ← Back
             </button>
           )}
-          <span className="fm-auth-brand">RankUp</span>
+          <span className="fm-auth-brand">
+            <img src="/rankup-logo.png" alt="" className="fm-auth-brand-logo" />
+            <span>RankUp</span>
+          </span>
         </div>
 
         <h1 className="fm-auth-title">

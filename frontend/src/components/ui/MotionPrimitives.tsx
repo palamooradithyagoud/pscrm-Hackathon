@@ -9,7 +9,6 @@ import {
   useTransform,
 } from 'framer-motion';
 import { Glyph } from './Glyph';
-import { TargetBoardIcon } from './Icons';
 
 export const LEROVA_SPRING = { bounce: 0.12, delay: 0, duration: 0.55, type: 'spring' as const };
 export const LEROVA_EASE = [0.22, 1, 0.36, 1] as const;
@@ -23,6 +22,8 @@ export const Logo: React.FC<{
   const isLarge = variant === 'large';
   const isLight = variant === 'light';
 
+  const logoSize = isLarge ? 44 : 26;
+
   return (
     <a
       href={href}
@@ -30,12 +31,12 @@ export const Logo: React.FC<{
       className={`lerova-logo ${isLarge ? 'lerova-logo--large' : ''}`}
       aria-label="RankUp Home"
     >
-      <TargetBoardIcon
-        size={isLarge ? 42 : 24}
-        ringColor={isLight ? 'var(--token-surface-white)' : 'var(--token-ink)'}
-        bullseyeColor="var(--token-accent-magenta)"
-        knockoutColor={isLight ? 'var(--token-ink)' : 'var(--token-surface-white)'}
-        className="lerova-logo-svg"
+      <img
+        src="/rankup-logo.png"
+        alt=""
+        width={logoSize}
+        height={logoSize}
+        className="lerova-logo-img"
       />
       <span
         className="lerova-logo-wordmark"

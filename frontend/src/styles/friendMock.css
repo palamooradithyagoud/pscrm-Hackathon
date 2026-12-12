@@ -28,12 +28,22 @@
 }
 
 .fm-auth-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   font-size: 14px;
   font-weight: 800;
   color: #db2777;
   background: #fdf2f8;
-  padding: 5px 12px;
+  padding: 5px 12px 5px 8px;
   border-radius: 999px;
+}
+
+.fm-auth-brand-logo {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  display: block;
 }
 
 .fm-auth-title {

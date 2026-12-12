@@ -259,9 +259,21 @@
   height: 16px;
 }
 
-.lerova-logo-svg {
+.lerova-logo-svg,
+.lerova-logo-img {
   flex: none;
   display: block;
+  object-fit: contain;
+}
+
+.lerova-logo-img {
+  width: 26px;
+  height: 26px;
+}
+
+.lerova-logo--large .lerova-logo-img {
+  width: 44px;
+  height: 44px;
 }
 
 .lerova-logo-wordmark {

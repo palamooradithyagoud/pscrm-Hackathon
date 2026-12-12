@@ -53,6 +53,7 @@ export interface QuestionItem {
   image_url: string | null;
   hint: string | null;
   repeat_frequency: number;
+  video_solution_url?: string | null;
 }
 
 export interface PaginatedQuestionsResponse {

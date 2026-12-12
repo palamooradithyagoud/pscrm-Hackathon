@@ -9,6 +9,7 @@ import {
 } from '../api/mocksApi';
 import { addToDoubtQueue, FailureTag, getDoubtQuestionIds } from '../api/practiceApi';
 import { MathText } from '../components/ui/MathText';
+import { recordDailySolvedQuestions } from '../utils/dailyGoalProgress';
 import '../styles/jeeMainPractice.css';
 
 interface MockTestPageProps {
@@ -157,6 +158,10 @@ export const MockTestPage: React.FC<MockTestPageProps> = ({ onBack }) => {
         time_spent_seconds: perQuestionTime[q.id] || 0,
       }));
       const res = await submitMockTest(activeMock.attempt_id, payload, elapsed);
+      const answeredIds = activeMock.questions
+        .filter((q) => Boolean((answers[q.id] || '').trim()))
+        .map((q) => q.id);
+      recordDailySolvedQuestions(answeredIds);
       setReport(res);
       setStage('report');
     } finally {

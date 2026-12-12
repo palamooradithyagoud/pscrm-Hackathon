@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   CheckAnswerResponse,
   FailureTag,
   QuestionItem,
 } from '../../api/practiceApi';
 import { formatChapterTitle } from '../../utils/chapterDisplay';
+import { toYouTubeEmbedUrl } from '../../utils/youtube';
 import { PracticeAttemptRecord } from './JeeMainHubOverview';
 import { MathText } from './MathText';
 
@@ -49,6 +50,15 @@ export const PyqSolverCard: React.FC<PyqSolverCardProps> = ({
   onSubmit,
   onAddDoubt,
 }) => {
+  const [showVideo, setShowVideo] = useState(false);
+
+  useEffect(() => {
+    setShowVideo(false);
+  }, [q.id]);
+
+  const activeVideoUrl = res?.video_solution_url || q.video_solution_url || null;
+  const ytEmbedUrl = activeVideoUrl ? toYouTubeEmbedUrl(activeVideoUrl) : null;
+
   const opts =
     q.question_type === 'MCQ'
       ? q.options_json && Object.keys(q.options_json).length > 0
@@ -155,13 +165,44 @@ export const PyqSolverCard: React.FC<PyqSolverCardProps> = ({
         <div
           className={`jm-result-box ${res.is_correct ? 'jm-result-box--correct' : 'jm-result-box--wrong'}`}
         >
-          <strong>
-            {res.is_correct
-              ? `Correct! — Answer: ${res.correct_answer} (${res.marks_awarded > 0 ? `+${res.marks_awarded}` : res.marks_awarded} marks)`
-              : 'Wrong answer — try again'}
-          </strong>
+          <div className="jm-sol-result-head">
+            <strong>
+              {res.is_correct
+                ? `Correct! — Answer: ${res.correct_answer} (${res.marks_awarded > 0 ? `+${res.marks_awarded}` : res.marks_awarded} marks)`
+                : 'Wrong answer — try again'}
+            </strong>
+            {activeVideoUrl && (
+              <button
+                type="button"
+                className="jm-sol-ai-sol-btn"
+                onClick={() => setShowVideo((prev) => !prev)}
+              >
+                {showVideo ? 'Hide Video Solution' : 'View Video Solution'}
+              </button>
+            )}
+          </div>
           {res.is_correct && res.solution_latex && (
             <MathText text={res.solution_latex} className="jm-solution" />
+          )}
+          {showVideo && activeVideoUrl && (
+            <div className="jm-sol-video-frame jm-card-video-frame">
+              {ytEmbedUrl ? (
+                <iframe
+                  src={ytEmbedUrl}
+                  title={`Question ${displayIndex} Video Solution`}
+                  className="jm-sol-yt-iframe"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                />
+              ) : (
+                <video
+                  src={activeVideoUrl}
+                  controls
+                  playsInline
+                  className="jm-sol-native-video"
+                />
+              )}
+            </div>
           )}
         </div>
       )}

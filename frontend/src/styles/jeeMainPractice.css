@@ -2784,6 +2784,17 @@
   flex-wrap: wrap;
 }
 
+.jm-sol-result-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.jm-card-video-frame {
+  margin-top: 12px;
+}
+
 .jm-sol-save-doubt-link {
   border: none;
   background: transparent;

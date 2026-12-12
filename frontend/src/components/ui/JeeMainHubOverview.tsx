@@ -38,38 +38,13 @@ const SUBJECT_ROWS: Array<{
 ];
 
 const ArcheryTargetTracker: React.FC = () => (
-  <svg
-    width="58"
-    height="58"
-    viewBox="0 0 60 60"
-    fill="none"
+  <img
+    src="/rankup-logo.png"
+    alt="RankUp Target"
+    width={58}
+    height={58}
     className="jm-archery-svg"
-    aria-hidden="true"
-  >
-    <circle cx="27" cy="33" r="21" fill="#ffffff" stroke="#e6007e" strokeWidth="3.5" />
-    <circle cx="27" cy="33" r="13.5" fill="#fdf2f8" stroke="#e6007e" strokeWidth="3" />
-    <circle cx="27" cy="33" r="6" fill="#e6007e" />
-    <path
-      d="M27 33L49 11"
-      stroke="#171717"
-      strokeWidth="2.4"
-      strokeLinecap="round"
-    />
-    <path
-      d="M44 10H50V16"
-      stroke="#e6007e"
-      strokeWidth="2.2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-    <path
-      d="M40 14L44 10M46 20L50 16"
-      stroke="#171717"
-      strokeWidth="2"
-      strokeLinecap="round"
-    />
-    <circle cx="27" cy="33" r="2.2" fill="#171717" />
-  </svg>
+  />
 );
 
 export const JeeMainHubOverview: React.FC<JeeMainHubOverviewProps> = ({

@@ -10,34 +10,10 @@ import {
   QuestionItem,
 } from '../../api/practiceApi';
 import { formatChapterTitle } from '../../utils/chapterDisplay';
+import { toYouTubeEmbedUrl } from '../../utils/youtube';
 import { PracticeAttemptRecord } from './JeeMainHubOverview';
 import { MathText } from './MathText';
 import { PyqSolverCard } from './PyqSolverCard';
-
-function toYouTubeEmbedUrl(urlOrId: string): string | null {
-  const trimmed = urlOrId.trim();
-  if (!trimmed) return null;
-
-  const embedMatch = trimmed.match(/youtube(?:-nocookie)?\.com\/embed\/([a-zA-Z0-9_-]{6,})/);
-  if (embedMatch?.[1]) {
-    return `https://www.youtube.com/embed/${embedMatch[1]}?rel=0`;
-  }
-
-  const watchMatch = trimmed.match(/[?&]v=([a-zA-Z0-9_-]{6,})/);
-  if (watchMatch?.[1]) {
-    return `https://www.youtube.com/embed/${watchMatch[1]}?rel=0`;
-  }
-
-  const shortMatch = trimmed.match(/(?:youtu\.be\/|youtube\.com\/shorts\/)([a-zA-Z0-9_-]{6,})/);
-  if (shortMatch?.[1]) {
-    return `https://www.youtube.com/embed/${shortMatch[1]}?rel=0`;
-  }
-
-  if (!/^https?:\/\//i.test(trimmed) && /^[a-zA-Z0-9_-]{11}$/.test(trimmed)) {
-    return `https://www.youtube.com/embed/${trimmed}?rel=0`;
-  }
-  return null;
-}
 
 const FAILURE_TAGS: FailureTag[] = [
   'Concept Gap',
@@ -224,6 +200,7 @@ export const JeeQuestionSolverView: React.FC<JeeQuestionSolverViewProps> = ({
 
   const canCheck =
     q.question_type === 'MCQ' ? Boolean(selectedMcqValue) : numInputValue.trim().length > 0;
+  const activeVideoUrl = res?.video_solution_url || q.video_solution_url || null;
 
   return (
     <div className="jm-sol-shell">
@@ -477,16 +454,27 @@ export const JeeQuestionSolverView: React.FC<JeeQuestionSolverViewProps> = ({
                   ? `Correct! — Answer: ${res.correct_answer} (+${res.marks_awarded} marks)`
                   : `Correct Answer: ${res.correct_answer}`}
               </strong>
-              {!aiSolution && (
-                <button
-                  type="button"
-                  className="jm-sol-ai-sol-btn"
-                  onClick={() => void handleLoadAiSolution()}
-                  disabled={aiSolutionLoading}
-                >
-                  {aiSolutionLoading ? 'Solving…' : 'AI Step-by-Step'}
-                </button>
-              )}
+              <div className="jm-sol-result-actions">
+                {activeVideoUrl && (
+                  <button
+                    type="button"
+                    className="jm-sol-ai-sol-btn"
+                    onClick={() => setVideoModalOpen(true)}
+                  >
+                    Video Solution
+                  </button>
+                )}
+                {!aiSolution && (
+                  <button
+                    type="button"
+                    className="jm-sol-ai-sol-btn"
+                    onClick={() => void handleLoadAiSolution()}
+                    disabled={aiSolutionLoading}
+                  >
+                    {aiSolutionLoading ? 'Solving…' : 'AI Step-by-Step'}
+                  </button>
+                )}
+              </div>
             </div>
             {res.solution_latex && (
               <MathText text={res.solution_latex} className="jm-solution" />
@@ -670,9 +658,9 @@ export const JeeQuestionSolverView: React.FC<JeeQuestionSolverViewProps> = ({
               </button>
             </div>
 
-            {res?.video_solution_url ? (
+            {activeVideoUrl ? (
               (() => {
-                const ytEmbedUrl = toYouTubeEmbedUrl(res.video_solution_url);
+                const ytEmbedUrl = toYouTubeEmbedUrl(activeVideoUrl);
                 if (ytEmbedUrl) {
                   return (
                     <div className="jm-sol-video-frame">
@@ -689,7 +677,7 @@ export const JeeQuestionSolverView: React.FC<JeeQuestionSolverViewProps> = ({
                 return (
                   <div className="jm-sol-video-frame">
                     <video
-                      src={res.video_solution_url}
+                      src={activeVideoUrl}
                       controls
                       autoPlay
                       playsInline

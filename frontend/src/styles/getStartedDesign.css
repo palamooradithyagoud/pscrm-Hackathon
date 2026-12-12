@@ -24,6 +24,173 @@
   background-color: #ffffff;
 }
 
+.gs-phone-shell--drawer {
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+  background: linear-gradient(155deg, #8b074c 0%, #c7006d 45%, #550330 100%);
+}
+
+/* ==================== MAGENTA PROFILE DRAWER ==================== */
+.gs-profile-drawer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    radial-gradient(circle at 26% 18%, rgba(255, 130, 198, 0.28) 0%, transparent 48%),
+    radial-gradient(circle at 72% 86%, rgba(72, 2, 39, 0.55) 0%, transparent 56%),
+    linear-gradient(155deg, #9b0b58 0%, #c7006d 44%, #610337 100%);
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.gs-profile-drawer--open {
+  pointer-events: auto;
+}
+
+.gs-drawer-top {
+  position: relative;
+  z-index: 6;
+  width: 72%;
+  padding: 20px 16px 8px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.gs-drawer-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+}
+
+.gs-drawer-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: background-color 0.16s ease, transform 0.16s ease;
+}
+
+.gs-drawer-close:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.gs-drawer-close:active {
+  transform: scale(0.92);
+}
+
+.gs-drawer-card-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.gs-drawer-lanyard-motion {
+  position: absolute;
+  inset: 0;
+}
+
+.gs-drawer-bottom {
+  position: absolute;
+  left: 20px;
+  bottom: max(22px, env(safe-area-inset-bottom));
+  width: 60%;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.gs-drawer-divider {
+  width: 100%;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.gs-drawer-logout {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  border: none;
+  padding: 6px 4px;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.92);
+  cursor: pointer;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.gs-drawer-logout:hover {
+  opacity: 1;
+  transform: translateX(2px);
+}
+
+.gs-app-stage {
+  position: relative;
+  z-index: 5;
+  width: 100%;
+  height: 100%;
+  background-color: #eeeef0;
+  overflow: hidden;
+  transform-origin: center center;
+  will-change: transform, border-radius;
+}
+
+.gs-app-stage--shifted {
+  box-shadow: -18px 22px 54px rgba(36, 2, 20, 0.56);
+}
+
+.gs-app-stage-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  background: rgba(26, 2, 16, 0.04);
+  border: none;
+  cursor: pointer;
+}
+
+.gs-app-scroll {
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: clip;
+  display: flex;
+  flex-direction: column;
+  scrollbar-width: none;
+}
+
+.gs-app-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.gs-phone-shell--drawer .gs-sticky-header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  transform: none;
+  max-width: none;
+}
+
+.gs-phone-shell--drawer .gs-bottom-dock-wrap {
+  position: absolute;
+  bottom: 16px;
+}
+
 /* ==================== STICKY TOP HEADER ==================== */
 .gs-sticky-header {
   position: fixed;
@@ -128,25 +295,35 @@
   border-color: rgba(255, 255, 255, 0.85);
 }
 
-.gs-logout-btn {
-  width: auto;
-  padding: 0 12px;
-  gap: 5px;
+.gs-circle-slot--brand {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-family: inherit;
-  font-size: 11px;
-  font-weight: 800;
-  color: #171717;
-  cursor: pointer;
-  pointer-events: auto;
-  transition: transform 0.15s ease, background 0.15s ease;
+  overflow: hidden;
 }
 
-.gs-logout-btn:hover {
-  background: rgba(255, 255, 255, 0.88);
-  transform: translateY(-1px);
+.gs-circle-logo {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+}
+
+.gs-circle-slot--profile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.gs-circle-slot--profile:hover {
+  background: rgba(255, 255, 255, 0.68);
+  border-color: rgba(255, 255, 255, 0.95);
 }
 
 .gs-sticky-pill {
@@ -179,6 +356,13 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
 .gs-pill-ring-wrap {
@@ -294,6 +478,11 @@
   align-items: center;
   justify-content: center;
   color: rgba(110, 42, 82, 0.44);
+  transition: color 0.2s ease, transform 0.2s ease;
+}
+
+.gs-goal-icon-cell--reached {
+  color: rgba(199, 0, 109, 0.68);
 }
 
 .gs-goal-icon-cell--active {
@@ -316,6 +505,14 @@
   height: 2.5px;
   border-radius: 999px;
   background-color: rgba(128, 36, 88, 0.2);
+  overflow: hidden;
+}
+
+.gs-goal-track-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #e11d88 0%, #c7006d 100%);
+  transition: width 0.35s ease-out;
 }
 
 .gs-goal-node-cell {
@@ -332,6 +529,11 @@
   height: 8px;
   border-radius: 999px;
   background-color: rgba(128, 36, 88, 0.36);
+  transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.gs-goal-dot--reached {
+  background-color: #d61f84;
 }
 
 .gs-goal-dot--active {
@@ -577,6 +779,32 @@
   align-items: flex-start;
   justify-content: flex-start;
   padding: 11px 13px;
+  isolation: isolate;
+}
+
+.gs-card--courses-link {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.gs-card--courses::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(135deg,
+      #ec008c 0%,
+      #c01cd6 38%,
+      #4d4cf7 72%,
+      #0044e6 100%);
+  clip-path: circle(0% at 86% 86%);
+  transition: clip-path 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 1;
+}
+
+.gs-card--courses-link:active::before,
+.gs-card--courses--filled::before {
+  clip-path: circle(165% at 86% 86%);
 }
 
 .gs-card-courses-title {
@@ -587,6 +815,12 @@
   letter-spacing: -0.025em;
   line-height: 1.15;
   color: #171717;
+  transition: color 0.25s ease;
+}
+
+.gs-card--courses-link:active .gs-card-courses-title,
+.gs-card--courses--filled .gs-card-courses-title {
+  color: #ffffff;
 }
 
 .gs-card-courses-art {
@@ -598,7 +832,20 @@
   object-fit: contain;
   pointer-events: none;
   user-select: none;
-  z-index: 1;
+  z-index: 2;
+  transition: transform 0.24s ease, filter 0.24s ease;
+}
+
+.gs-card--courses-link:active .gs-card-courses-art,
+.gs-card--courses--filled .gs-card-courses-art {
+  transform: scale(1.04);
+  filter:
+    drop-shadow(0 0 2px rgba(255, 255, 255, 0.95)) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.18));
+}
+
+.gs-card--courses-link:focus-visible {
+  outline: 2px solid #ec008c;
+  outline-offset: 2px;
 }
 
 .gs-card-nta-copy {

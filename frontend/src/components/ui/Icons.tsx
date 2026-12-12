@@ -740,18 +740,50 @@ export const FlameStreakIcon: React.FC<IconProps> = ({
   </svg>
 );
 
+const GOAL_RING_ARCS = [
+  'M16.2 3.1A11.2 11.2 0 0 1 24.9 11.8',
+  'M24.9 16.2A11.2 11.2 0 0 1 16.2 24.9',
+  'M11.8 24.9A11.2 11.2 0 0 1 3.1 16.2',
+  'M3.1 11.8A11.2 11.2 0 0 1 11.8 3.1',
+];
+
 export const SegmentedGoalRing: React.FC<{
   size?: number;
   segmentColor?: string;
+  activeColor?: string;
+  progress?: number;
   className?: string;
-}> = ({ size = 28, segmentColor = 'rgba(110, 42, 82, 0.25)', className }) => (
-  <svg width={size} height={size} viewBox="0 0 28 28" fill="none" className={className} aria-hidden="true">
-    <path d="M16.2 3.1A11.2 11.2 0 0 1 24.9 11.8" stroke={segmentColor} strokeWidth="2.4" strokeLinecap="round" />
-    <path d="M24.9 16.2A11.2 11.2 0 0 1 16.2 24.9" stroke={segmentColor} strokeWidth="2.4" strokeLinecap="round" />
-    <path d="M11.8 24.9A11.2 11.2 0 0 1 3.1 16.2" stroke={segmentColor} strokeWidth="2.4" strokeLinecap="round" />
-    <path d="M3.1 11.8A11.2 11.2 0 0 1 11.8 3.1" stroke={segmentColor} strokeWidth="2.4" strokeLinecap="round" />
-  </svg>
-);
+}> = ({
+  size = 28,
+  segmentColor = 'rgba(110, 42, 82, 0.25)',
+  activeColor = '#d61f84',
+  progress = 0,
+  className,
+}) => {
+  const clamped = Math.max(0, Math.min(1, progress));
+  return (
+    <svg width={size} height={size} viewBox="0 0 28 28" fill="none" className={className} aria-hidden="true">
+      {GOAL_RING_ARCS.map((d, idx) => {
+        const segmentFill = Math.max(0, Math.min(1, clamped * 4 - idx));
+        return (
+          <React.Fragment key={idx}>
+            <path d={d} stroke={segmentColor} strokeWidth="2.4" strokeLinecap="round" />
+            {segmentFill > 0 && (
+              <path
+                d={d}
+                pathLength={1}
+                stroke={activeColor}
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeDasharray={`${segmentFill} 1`}
+              />
+            )}
+          </React.Fragment>
+        );
+      })}
+    </svg>
+  );
+};
 
 export const EditSquareIcon: React.FC<IconProps> = ({
   size = 13,

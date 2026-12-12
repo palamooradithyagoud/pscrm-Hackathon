@@ -36,6 +36,7 @@ import { MathText } from '../components/ui/MathText';
 import { PyqSolverCard } from '../components/ui/PyqSolverCard';
 import { formatChapterTitle } from '../utils/chapterDisplay';
 import { AiDoubtPage } from './AiDoubtPage';
+import { recordDailySolvedQuestions } from '../utils/dailyGoalProgress';
 import { loadSavedExamDate, saveExamDate } from '../utils/examCountdown';
 import {
   playCorrectSound,
@@ -346,6 +347,7 @@ export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = '
     };
     setAttempts(nextAttempts);
     localStorage.setItem(ATTEMPT_STORAGE_KEY, JSON.stringify(nextAttempts));
+    recordDailySolvedQuestions([q.id]);
   };
 
   const handleOpenSubject = (subject: HubSubjectTarget, chapter = '') => {
@@ -504,6 +506,7 @@ export const JeeMainPage: React.FC<JeeMainPageProps> = ({ onBack, initialTab = '
     if (!answer) return;
     const res = await reviewDoubt(d.doubt_id, answer);
     setDReviewResults((prev) => ({ ...prev, [d.doubt_id]: res }));
+    recordDailySolvedQuestions([d.question_id]);
     await loadDoubtMetadata();
     await fetchDoubtsList(dOffset);
   };
